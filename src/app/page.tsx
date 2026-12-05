@@ -23,8 +23,11 @@ type Event = {
   slug: string;
   date_fa: string;
   date_hijri?: string;
-  maddah?: string;
-  poster_url?: string;
+  speaker?: string | null;
+  maddah?: string | null;
+  location?: string | null;
+  map_url?: string | null;
+  poster_url?: string | null;
   status: string;
 };
 
@@ -81,6 +84,10 @@ export default function Home() {
     load();
   }, []);
 
+  const nextAnnouncement = events
+    .filter((event) => event.status === "upcoming")
+    .sort((a, b) => comparePersianDates(b.date_fa || "", a.date_fa || ""))[0] || null;
+  const pastEvents = events.filter((event) => event.status === "past");
   const weeklyCount = events.filter((e) => (e.title || "").includes("روضه") || (e.title || "").includes("هفتگی")).length;
 
   return (
@@ -107,7 +114,8 @@ export default function Home() {
             </div>
             <HeroSlides
               nextMajles={nextMajles}
-              recent={events.slice(0, 2).map((event) => ({
+              announcement={nextAnnouncement}
+              recent={pastEvents.slice(0, 2).map((event) => ({
                 id: event.id,
                 href: `/archive/${event.slug}`,
                 title: ceremonyCardTitle(event.title, event.date_fa),
@@ -133,7 +141,7 @@ export default function Home() {
         <CarouselRow className="mt-5 gap-4">
           {loading ? (
             <SectionSkeleton kind="ceremony-row" />
-          ) : events.map((e) => (
+          ) : pastEvents.map((e) => (
               <CeremonyCard
                 key={e.id}
                 href={`/archive/${e.slug}`}

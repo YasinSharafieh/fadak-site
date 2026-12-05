@@ -12,12 +12,24 @@ type Recent = {
   cover?: string;
 };
 
+type Announcement = {
+  title: string;
+  slug: string;
+  date_fa: string;
+  speaker?: string | null;
+  maddah?: string | null;
+  location?: string | null;
+  map_url?: string | null;
+  poster_url?: string | null;
+};
+
 type Props = {
   nextMajles: NextMajles | null;
+  announcement?: Announcement | null;
   recent: Recent[];
 };
 
-export default function HeroSlides({ nextMajles, recent }: Props) {
+export default function HeroSlides({ nextMajles, announcement, recent }: Props) {
   const count = 1 + recent.length;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -47,14 +59,22 @@ export default function HeroSlides({ nextMajles, recent }: Props) {
         className="flex transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
-        <article dir="rtl" className="keep-contrast relative min-h-[340px] w-full shrink-0 bg-gradient-to-br from-[#0b3d2e] via-[#0e7c7b] to-[#08261f] p-6 text-white sm:min-h-[380px] sm:p-8">
-          <div className="islamic-pattern-dark absolute inset-0 opacity-70" />
+        <article dir="rtl" className="keep-contrast relative min-h-[340px] w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0b3d2e] via-[#0e7c7b] to-[#08261f] p-6 text-white sm:min-h-[380px] sm:p-8">
+          {announcement?.poster_url && <img src={announcement.poster_url} alt="پوستر مراسم بعدی" className="absolute inset-0 h-full w-full object-cover" />}
+          <div className={`absolute inset-0 ${announcement?.poster_url ? "bg-gradient-to-t from-black/90 via-black/60 to-black/25" : "bg-gradient-to-br from-[#0b3d2e]/20 via-[#0e7c7b]/10 to-[#08261f]/20"}`} />
+          <div className="islamic-pattern-dark absolute inset-0 opacity-35" />
           <div className="relative flex h-full flex-col justify-between">
             <div>
-              <span className="rounded-full border border-[#c9a227]/50 px-3 py-1 text-xs font-bold text-[#c9a227]">مراسم بعدی</span>
-              <h2 className="mt-4 text-2xl font-extrabold leading-10 sm:text-3xl">مجلس روضه هفتگی</h2>
-              <p className="mt-3 text-lg text-white/90">{nextMajles ? nextMajles.label : "هر سه‌شنبه"}</p>
-              <p className="mt-1 text-sm text-white/70">ساعت ۱۹:۳۰ · حسینیه سیدالشهدا (ع)</p>
+              <span className="rounded-full border border-[#c9a227]/50 bg-black/20 px-3 py-1 text-xs font-bold text-[#c9a227]">مراسم بعدی</span>
+              <h2 className="mt-4 text-2xl font-extrabold leading-10 sm:text-3xl">{announcement?.title || "مجلس روضه هفتگی"}</h2>
+              <p className="mt-3 text-lg text-white/90">{announcement?.date_fa || (nextMajles ? nextMajles.label : "هر سه‌شنبه")}</p>
+              {announcement?.speaker && <p className="mt-1 text-sm text-white/80">سخنران: {announcement.speaker}</p>}
+              {announcement?.maddah && <p className="mt-1 text-sm text-white/80">مداحان: {announcement.maddah}</p>}
+              {announcement?.location ? (
+                <p className="mt-1 line-clamp-2 text-sm text-white/80">📍 {announcement.location}</p>
+              ) : (
+                <p className="mt-1 text-sm text-white/70">ساعت ۱۹:۳۰ · حسینیه سیدالشهدا (ع)</p>
+              )}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href="/events" className="btn-gold rounded-full px-5 py-2.5 text-sm">جزئیات و مسیریابی</Link>

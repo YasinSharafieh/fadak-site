@@ -19,6 +19,7 @@ type Event = {
   speaker?: string;
   maddah?: string;
   location?: string;
+  map_url?: string | null;
   status: string;
   poster_url?: string | null;
 };
@@ -89,7 +90,7 @@ export default function EventsPage() {
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <Link href={`/archive/${e.slug}`} className="btn-green rounded-full px-5 py-2 text-sm">جزئیات</Link>
-                  <a href={fadakMapUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">🗺️ مسیریابی</a>
+                  <a href={e.map_url || fadakMapUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">🗺️ مسیریابی</a>
                   <a href={`https://t.me/fadak_media_bot`} target="_blank" rel="noopener noreferrer" className="rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">🔔 یادآور</a>
                 </div>
               </article>
