@@ -102,6 +102,7 @@ export default function PageLoader() {
   return (
     <div
       className={`page-loader fixed inset-0 z-[70] grid place-items-center overflow-hidden px-4 ${leaving ? "page-loader-leaving" : ""}`}
+      style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center", boxSizing: "border-box", paddingInline: "1rem" }}
       role="status"
       aria-live="polite"
       aria-label="در حال بارگذاری"
@@ -110,12 +111,21 @@ export default function PageLoader() {
       <div className="page-loader-ambient page-loader-ambient-a pointer-events-none absolute" aria-hidden="true" />
       <div className="page-loader-ambient page-loader-ambient-b pointer-events-none absolute" aria-hidden="true" />
 
-      <div className="page-loader-stage relative z-10 flex flex-col items-center justify-center text-center">
-        <div className="page-loader-emblem relative flex h-44 w-44 items-center justify-center">
+      <div
+        className="page-loader-stage relative z-10 flex flex-col items-center justify-center text-center"
+        style={{ position: "relative", zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "max-content", maxWidth: "100%", marginInline: "auto", textAlign: "center" }}
+      >
+        <div
+          className="page-loader-emblem relative flex h-44 w-44 items-center justify-center"
+          style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: "176px", height: "176px", flex: "0 0 176px", marginInline: "auto", marginBottom: "28px" }}
+        >
           <div className="page-loader-halo absolute inset-8 rounded-full" />
           <div className="page-loader-orbit absolute inset-1 rounded-full" />
           <div className="page-loader-orbit-inner absolute inset-4 rounded-full" />
-          <div className="page-loader-logo-shell relative z-10 flex h-24 w-24 items-center justify-center rounded-[2rem]">
+          <div
+            className="page-loader-logo-shell relative z-10 flex h-24 w-24 items-center justify-center rounded-[2rem]"
+            style={{ position: "relative", zIndex: 10, display: "flex", alignItems: "center", justifyContent: "center", width: "96px", height: "96px", borderRadius: "2rem" }}
+          >
             <Image src="/brand/fadak-mark.png" alt="" width={64} height={64} className="h-16 w-16 rounded-full object-contain" priority />
           </div>
         </div>
@@ -125,6 +135,7 @@ export default function PageLoader() {
           width={224}
           height={81}
           className="page-loader-wordmark mt-7 h-auto w-40 object-contain"
+          style={{ display: "block", width: "160px", height: "58px", maxWidth: "100%", marginInline: "auto", marginTop: "28px" }}
           priority
         />
       </div>
