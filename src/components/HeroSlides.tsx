@@ -68,14 +68,14 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="باز کردن پوستر مراسم بعدی در اندازهٔ کامل، در زبانهٔ جدید"
-                className="group relative flex min-h-[220px] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2 transition hover:border-[#c9a227]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] sm:min-h-[280px] md:min-h-[340px]"
+                className="group flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2 transition hover:border-[#c9a227]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] sm:min-h-[280px] md:min-h-[340px]"
               >
                 <img
                   src={announcement.poster_url}
                   alt="پوستر کامل مراسم بعدی؛ برای بزرگ‌نمایی کلیک کنید"
                   className="h-auto max-h-[65vh] w-full max-w-full object-contain md:max-h-[340px] md:w-auto"
                 />
-                <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white shadow-lg transition group-hover:bg-black">
+                <span className="mt-2 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-black">
                   مشاهدهٔ پوستر کامل ↗
                 </span>
               </a>
