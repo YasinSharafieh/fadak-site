@@ -101,7 +101,7 @@ export default function PageLoader() {
 
   return (
     <div
-      className={`page-loader fixed inset-0 z-[70] flex items-center justify-center overflow-hidden px-4 ${leaving ? "page-loader-leaving" : ""}`}
+      className={`page-loader fixed inset-0 z-[70] grid place-items-center overflow-hidden px-4 ${leaving ? "page-loader-leaving" : ""}`}
       role="status"
       aria-live="polite"
       aria-label="در حال بارگذاری"
@@ -110,7 +110,7 @@ export default function PageLoader() {
       <div className="page-loader-ambient page-loader-ambient-a pointer-events-none absolute" aria-hidden="true" />
       <div className="page-loader-ambient page-loader-ambient-b pointer-events-none absolute" aria-hidden="true" />
 
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="page-loader-stage relative z-10 flex flex-col items-center justify-center text-center">
         <div className="page-loader-emblem relative flex h-44 w-44 items-center justify-center">
           <div className="page-loader-halo absolute inset-8 rounded-full" />
           <div className="page-loader-orbit absolute inset-1 rounded-full" />

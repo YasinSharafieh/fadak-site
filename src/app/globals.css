@@ -630,9 +630,25 @@ input:focus, select:focus, textarea:focus {
     radial-gradient(ellipse at 16% 18%, rgba(201, 162, 39, 0.08), transparent 25%),
     #080c0b;
   isolation: isolate;
+  display: grid;
+  place-items: center;
   opacity: 1;
   transform: scale(1);
   transition: opacity 280ms ease, transform 280ms ease;
+}
+.page-loader-stage {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  justify-self: center;
+  align-self: center;
+}
+.page-loader-emblem,
+.page-loader-wordmark {
+  margin-inline: auto;
+}
+.page-loader-wordmark {
+  display: block;
 }
 .page-loader-leaving {
   opacity: 0;
