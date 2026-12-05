@@ -76,9 +76,16 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
       <div data-motion="rise" className="gold-frame mt-4 rounded-3xl bg-[#1a1a1a] p-4 sm:p-8">
         <div className="flex flex-col md:flex-row gap-6">
           {posterUrl && (
-            <div className="shrink-0">
-              <img src={posterUrl} alt="پوستر مراسم" className="w-full md:w-64 rounded-2xl object-cover" />
-            </div>
+            <a
+              href={posterUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="باز کردن پوستر مراسم در اندازهٔ کامل، در زبانهٔ جدید"
+              className="mx-auto block w-full shrink-0 rounded-2xl md:mx-0 md:w-64"
+            >
+              <img src={posterUrl} alt="پوستر مراسم؛ برای خواندن متن، تصویر را باز کنید" className="block h-auto max-h-[75vh] w-full rounded-2xl object-contain" />
+              <span className="mt-2 block text-center text-xs text-white/60">برای دیدن متن پوستر با اندازهٔ کامل، روی تصویر بزنید</span>
+            </a>
           )}
           <div className="flex-1 text-center md:text-right">
             <h1 className="text-3xl font-extrabold text-white">{title}</h1>
