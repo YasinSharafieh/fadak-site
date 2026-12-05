@@ -583,25 +583,207 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(14, 124, 123, 0.2);
 }
 
-/* پردهٔ لودینگ بیرون site-shell است؛ شب همان می‌ماند و روز جدا روشن می‌شود. */
+/* لودینگ فدک: تم مستقل، اما هماهنگ با روز/شب انتخاب‌شدهٔ کاربر. */
+.page-loader {
+  color: #f7f3e8;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(14, 124, 123, 0.17), transparent 39%),
+    radial-gradient(ellipse at 14% 18%, rgba(201, 162, 39, 0.09), transparent 26%),
+    #080c0b;
+  isolation: isolate;
+}
+
+.page-loader-grid {
+  background-image:
+    radial-gradient(rgba(201, 162, 39, 0.28) 0.8px, transparent 0.8px),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 30px 30px, 72px 72px, 72px 72px;
+  opacity: 0.3;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+
+.page-loader-ambient {
+  z-index: -1;
+  width: 21rem;
+  height: 21rem;
+  border-radius: 9999px;
+  filter: blur(96px);
+  opacity: 0.2;
+  animation: fadak-loader-drift 9s ease-in-out infinite;
+}
+.page-loader-ambient-a {
+  top: -8rem;
+  left: -7rem;
+  background: #0e7c7b;
+}
+.page-loader-ambient-b {
+  right: -8rem;
+  bottom: -9rem;
+  background: #c9a227;
+  opacity: 0.11;
+  animation-delay: -4.5s;
+}
+
+.page-loader-card {
+  border-color: rgba(201, 162, 39, 0.25);
+  background: linear-gradient(150deg, rgba(18, 29, 26, 0.9), rgba(8, 13, 12, 0.88));
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.58), 0 0 90px rgba(14, 124, 123, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+.page-loader-halo {
+  background: radial-gradient(circle, rgba(20, 163, 162, 0.24) 0%, rgba(14, 124, 123, 0.09) 42%, transparent 74%);
+  filter: blur(4px);
+  animation: fadak-loader-breathe 3.2s ease-in-out infinite;
+}
+.page-loader-orbit {
+  border: 1px dashed rgba(201, 162, 39, 0.5);
+  animation: fadak-loader-spin 18s linear infinite;
+}
+.page-loader-orbit::before {
+  position: absolute;
+  top: 10%;
+  left: 19%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #c9a227;
+  box-shadow: 0 0 16px rgba(201, 162, 39, 0.9), 0 0 32px rgba(201, 162, 39, 0.45);
+  content: "";
+}
+.page-loader-orbit-inner {
+  border: 1px solid rgba(20, 163, 162, 0.32);
+  border-top-color: rgba(20, 163, 162, 0.82);
+  border-bottom-color: rgba(20, 163, 162, 0.08);
+  animation: fadak-loader-spin-reverse 12s linear infinite;
+}
+.page-loader-ring-track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+.page-loader-ring-progress {
+  filter: drop-shadow(0 0 5px rgba(20, 163, 162, 0.46));
+  transition: stroke-dashoffset 0.2s ease-out;
+}
+.page-loader-logo-shell {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.17), rgba(14, 124, 123, 0.22) 52%, rgba(7, 20, 18, 0.96));
+  box-shadow: 0 0 42px rgba(20, 163, 162, 0.27), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.page-loader-wordmark {
+  filter: drop-shadow(0 4px 18px rgba(0,  0, 0, 0.2));
+}
+.page-loader-title {
+  color: #f7f3e8;
+}
+.page-loader-percent {
+  color: #d7bc68;
+}
+.page-loader-track {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
+}
+.page-loader-progress {
+  overflow: hidden;
+  background: linear-gradient(90deg, #0e7c7b 0%, #14a3a2 58%, #c9a227 100%);
+  box-shadow: 0 0 18px rgba(20, 163, 162, 0.34);
+}
+.page-loader-shimmer {
+  left: -3rem;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  transform: skewX(-24deg);
+  animation: fadak-loader-shimmer 1.7s ease-in-out infinite;
+}
+.page-loader-status-dot {
+  flex: 0 0 auto;
+  background: #14a3a2;
+  box-shadow: 0 0 12px rgba(20, 163, 162, 0.8);
+  animation: fadak-loader-breathe 1.8s ease-in-out infinite;
+}
+.page-loader-sub {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+@keyframes fadak-loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes fadak-loader-spin-reverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes fadak-loader-breathe {
+  0%, 100% { opacity: 0.66; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes fadak-loader-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.94); }
+  50% { transform: translate3d(1.5rem, -1rem, 0) scale(1.08); }
+}
+@keyframes fadak-loader-shimmer {
+  0% { transform: translateX(-3rem) skewX(-24deg); }
+  100% { transform: translateX(31rem) skewX(-24deg); }
+}
+
+/* نسخهٔ روز: زمینهٔ روشن و کنتراست مناسب؛ منطق انتخاب تم تغییر نمی‌کند. */
 html[data-theme="light"] .page-loader {
-  background-color: #f4f0e8 !important;
   color: #1c1915;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(14, 124, 123, 0.1), transparent 39%),
+    radial-gradient(ellipse at 14% 18%, rgba(201, 162, 39, 0.14), transparent 26%),
+    #f4f0e8;
 }
-html[data-theme="light"] .page-loader-glow {
-  background-color: rgba(14, 124, 123, 0.16) !important;
+html[data-theme="light"] .page-loader-grid {
+  background-image:
+    radial-gradient(rgba(138, 109, 18, 0.3) 0.8px, transparent 0.8px),
+    linear-gradient(rgba(28, 25, 21, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 25, 21, 0.025) 1px, transparent 1px);
+  opacity: 0.25;
 }
-html[data-theme="light"] .page-loader-ring {
-  stroke: rgba(14, 124, 123, 0.34);
+html[data-theme="light"] .page-loader-ambient-a { opacity: 0.1; }
+html[data-theme="light"] .page-loader-ambient-b { opacity: 0.07; }
+html[data-theme="light"] .page-loader-card {
+  border-color: rgba(138, 109, 18, 0.23);
+  background: linear-gradient(150deg, rgba(255, 253, 249, 0.96), rgba(248, 244, 235, 0.93));
+  box-shadow: 0 28px 90px rgba(60, 48, 25, 0.12), 0 0 70px rgba(14, 124, 123, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
-html[data-theme="light"] .page-loader-title {
-  color: #1c1915 !important;
+html[data-theme="light"] .page-loader-halo {
+  background: radial-gradient(circle, rgba(14, 124, 123, 0.17) 0%, rgba(201, 162, 39, 0.08) 45%, transparent 74%);
 }
-html[data-theme="light"] .page-loader-sub {
-  color: rgba(28, 25, 21, 0.62) !important;
+html[data-theme="light"] .page-loader-orbit { border-color: rgba(138, 109, 18, 0.4); }
+html[data-theme="light"] .page-loader-orbit-inner {
+  border-color: rgba(14, 124, 123, 0.21);
+  border-top-color: rgba(14, 124, 123, 0.65);
+  border-bottom-color: rgba(14, 124, 123, 0.05);
 }
+html[data-theme="light"] .page-loader-ring-track { stroke: rgba(28, 25, 21, 0.1); }
+html[data-theme="light"] .page-loader-logo-shell {
+  border-color: rgba(14, 124, 123, 0.18);
+  background: radial-gradient(circle at 30% 24%, #fffdf9, rgba(230, 241, 235, 0.95) 58%, rgba(245, 240, 229, 0.96));
+  box-shadow: 0 10px 36px rgba(14, 124, 123, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+html[data-theme="light"] .page-loader-wordmark { filter: drop-shadow(0 4px 14px rgba(60, 48, 25, 0.08)); }
+html[data-theme="light"] .page-loader-title { color: #1c1915; }
+html[data-theme="light"] .page-loader-percent { color: #8a6d12; }
 html[data-theme="light"] .page-loader-track {
-  background-color: rgba(28, 25, 21, 0.1) !important;
+  border-color: rgba(28, 25, 21, 0.06);
+  background: rgba(28, 25, 21, 0.09);
+}
+html[data-theme="light"] .page-loader-sub { color: rgba(28, 25, 21, 0.62); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader-ambient,
+  .page-loader-halo,
+  .page-loader-orbit,
+  .page-loader-orbit-inner,
+  .page-loader-status-dot,
+  .page-loader-shimmer {
+    animation: none !important;
+  }
+  .page-loader-ring-progress,
+  .page-loader-progress {
+    transition: none !important;
+  }
 }
 
 /* تم روز فقط وقتی data-theme=light است. حالت پیش‌فرض شب دست نمی‌خورد. */

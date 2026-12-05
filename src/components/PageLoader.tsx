@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import Image from "next/image";
+import { useTheme } from "@/context/ThemeContext";
 
 const MIN_MS = 700;
 const RING_R = 46;
@@ -25,6 +27,7 @@ function isInternalNavigation(anchor: HTMLAnchorElement, pathname: string) {
 /** لودینگ صفحات: نشان فدک، نام فدک، حلقه و نوار سبز. بعد از آماده شدن صفحه بسته می‌شود. */
 export default function PageLoader() {
   const pathname = usePathname();
+  const { theme } = useTheme();
   const [visible, setVisible] = useState(true);
   const [progress, setProgress] = useState(14);
   const started = useRef(0);
@@ -92,40 +95,79 @@ export default function PageLoader() {
 
   return (
     <div
-      className="page-loader fixed inset-0 z-[70] flex items-center justify-center bg-[#0a0a0a]"
+      className="page-loader fixed inset-0 z-[70] flex items-center justify-center overflow-hidden px-4"
       role="status"
       aria-live="polite"
       aria-label="در حال آماده‌سازی صفحه"
     >
-      <div className="flex flex-col items-center">
-        <div className="relative flex h-40 w-40 items-center justify-center">
-          <div className="page-loader-glow absolute inset-8 rounded-full bg-[#0e7c7b]/40 blur-2xl" />
+      <div className="page-loader-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="page-loader-ambient page-loader-ambient-a pointer-events-none absolute" aria-hidden="true" />
+      <div className="page-loader-ambient page-loader-ambient-b pointer-events-none absolute" aria-hidden="true" />
+
+      <section className="page-loader-card relative z-10 flex w-full max-w-[26rem] flex-col items-center rounded-[2rem] border px-7 py-8 sm:px-10 sm:py-9">
+        <div className="relative mb-6 flex h-44 w-44 items-center justify-center">
+          <div className="page-loader-halo absolute inset-6 rounded-full" />
+          <div className="page-loader-orbit absolute inset-1 rounded-full" />
+          <div className="page-loader-orbit-inner absolute inset-4 rounded-full" />
           <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
-            <circle className="page-loader-ring" cx="60" cy="60" r={RING_R} fill="none" stroke="rgba(14,124,123,0.28)" strokeWidth="2.5" />
+            <defs>
+              <linearGradient id="fadak-loader-gradient" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#14a3a2" />
+                <stop offset="62%" stopColor="#0e7c7b" />
+                <stop offset="100%" stopColor="#c9a227" />
+              </linearGradient>
+            </defs>
+            <circle className="page-loader-ring-track" cx="60" cy="60" r={RING_R} fill="none" strokeWidth="2.5" />
             <circle
+              className="page-loader-ring-progress"
               cx="60"
               cy="60"
               r={RING_R}
               fill="none"
-              stroke="#14a3a2"
-              strokeWidth="2.5"
+              stroke="url(#fadak-loader-gradient)"
+              strokeWidth="3"
               strokeLinecap="round"
               strokeDasharray={RING_C}
               strokeDashoffset={offset}
             />
           </svg>
-          <img
-            src="/brand/fadak-mark.png"
-            alt=""
-            className="relative h-[4.5rem] w-[4.5rem] drop-shadow-[0_0_18px_rgba(20,163,162,0.9)]"
-          />
+          <div className="page-loader-logo-shell relative z-10 flex h-24 w-24 items-center justify-center rounded-[2rem]">
+            <Image src="/brand/fadak-mark.png" alt="" width={64} height={64} className="h-16 w-16 rounded-full object-contain" priority />
+          </div>
         </div>
-        <p className="page-loader-title mt-1 text-xl font-extrabold text-white">فدک</p>
-        <p className="page-loader-sub mt-1 text-xs text-white/55">در حال آماده‌سازی صفحه</p>
-        <div className="page-loader-track mt-4 h-1 w-28 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-[#14a3a2] transition-[width] duration-200" style={{ width: `${Math.min(progress, 100)}%` }} />
+
+        <Image
+          src={theme === "light" ? "/brand/fadak-wordmark-ink.png" : "/brand/fadak-wordmark.png"}
+          alt="فدک"
+          width={224}
+          height={81}
+          className="page-loader-wordmark h-auto w-40 object-contain"
+          priority
+        />
+
+        <div className="mt-6 w-full">
+          <div className="flex items-center justify-between gap-3">
+            <p className="page-loader-title text-sm font-extrabold">در حال آماده‌سازی صفحه</p>
+            <span className="page-loader-percent shrink-0 text-xs font-bold tabular-nums">{Math.round(Math.min(progress, 100))}%</span>
+          </div>
+          <div
+            className="page-loader-track mt-3 h-2 w-full overflow-hidden rounded-full"
+            role="progressbar"
+            aria-label="پیشرفت آماده‌سازی صفحه"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(Math.min(progress, 100))}
+          >
+            <div className="page-loader-progress relative h-full rounded-full transition-[width] duration-200" style={{ width: `${Math.min(progress, 100)}%` }}>
+              <span className="page-loader-shimmer absolute inset-y-0 w-12" aria-hidden="true" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="page-loader-status-dot h-1.5 w-1.5 rounded-full" aria-hidden="true" />
+            <p className="page-loader-sub text-xs">لحظه‌ای با ما بمانید</p>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
