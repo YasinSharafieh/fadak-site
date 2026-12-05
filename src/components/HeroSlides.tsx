@@ -50,37 +50,37 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
 
   return (
     <div
-      className="relative overflow-hidden rounded-3xl border border-[#c9a227]/30 bg-[#0b3d2e] shadow-2xl"
+      className="hero-slides-frame relative overflow-hidden rounded-3xl border border-[#c9a227]/30 bg-[#0b3d2e] shadow-2xl"
       dir="ltr"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div
-        className="flex transition-transform duration-700 ease-out"
+        className="hero-slides-track flex transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
-        <article dir="rtl" className="keep-contrast relative min-h-[340px] w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0b3d2e] via-[#0e7c7b] to-[#08261f] p-4 text-white sm:min-h-[380px] sm:p-6">
+        <article dir="rtl" className="hero-announcement-slide keep-contrast relative min-h-[340px] w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0b3d2e] via-[#0e7c7b] to-[#08261f] p-4 text-white sm:min-h-[380px] sm:p-6">
           <div className="islamic-pattern-dark pointer-events-none absolute inset-0 opacity-35" />
-          <div className="relative grid grid-cols-1 gap-4 md:min-h-[340px] md:grid-cols-[minmax(0,1fr)_minmax(220px,0.85fr)]">
+          <div className="hero-announcement-content relative grid grid-cols-1 gap-4 md:min-h-[340px] md:grid-cols-[minmax(0,1fr)_minmax(220px,0.85fr)]">
             {announcement?.poster_url && (
               <a
                 href={announcement.poster_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="باز کردن پوستر مراسم بعدی در اندازهٔ کامل، در زبانهٔ جدید"
-                className="group flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2 transition hover:border-[#c9a227]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] sm:min-h-[280px] md:min-h-[340px]"
+                className="hero-announcement-poster group flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black/35 p-2 transition hover:border-[#c9a227]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a227] sm:min-h-[280px] md:min-h-[340px]"
               >
                 <img
                   src={announcement.poster_url}
                   alt="پوستر کامل مراسم بعدی؛ برای بزرگ‌نمایی کلیک کنید"
-                  className="h-auto max-h-[65vh] w-full max-w-full object-contain md:max-h-[340px] md:w-auto"
+                  className="hero-announcement-poster-image h-auto max-h-[65vh] w-full max-w-full object-contain md:max-h-[340px] md:w-auto"
                 />
                 <span className="mt-2 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-black">
                   مشاهدهٔ پوستر کامل ↗
                 </span>
               </a>
             )}
-            <div className="relative flex min-h-[220px] flex-col justify-between rounded-2xl bg-black/20 p-4 sm:min-h-[280px]">
+            <div className="hero-announcement-details relative flex min-h-[220px] flex-col justify-between rounded-2xl bg-black/20 p-4 sm:min-h-[280px]">
               <div>
                 <span className="rounded-full border border-[#c9a227]/50 bg-black/20 px-3 py-1 text-xs font-bold text-[#c9a227]">مراسم بعدی</span>
                 <h2 className="mt-4 text-2xl font-extrabold leading-10 sm:text-3xl">{announcement?.title || "مجلس روضه هفتگی"}</h2>
@@ -102,14 +102,14 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
         </article>
 
         {recent.map((item) => (
-          <article key={item.id} dir="rtl" className="relative min-h-[340px] w-full shrink-0 sm:min-h-[380px]">
+          <article key={item.id} dir="rtl" className="hero-recent-slide relative min-h-[340px] w-full shrink-0 sm:min-h-[380px]">
             {item.cover ? (
               <img src={item.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#0b3d2e] to-[#111]" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/10" />
-            <div className="keep-contrast relative flex h-full min-h-[340px] flex-col justify-end p-6 text-white sm:min-h-[380px] sm:p-8">
+            <div className="hero-recent-content keep-contrast relative flex h-full min-h-[340px] flex-col justify-end p-6 text-white sm:min-h-[380px] sm:p-8">
               <span className="w-fit rounded-full border border-[#c9a227]/50 bg-black/30 px-3 py-1 text-xs font-bold text-[#c9a227]">مراسم اخیر</span>
               <h2 className="mt-3 text-xl font-extrabold leading-8 sm:text-2xl">{item.title}</h2>
               <p className="mt-2 text-sm text-white/75">{item.date}</p>

@@ -144,6 +144,45 @@ select, input, textarea {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* اسلایدر مراسم: در موبایل ارتفاع محدود و یکسان دارد تا پوستر بلند، کارت‌های دیگر را نکشد. */
+@media (max-width: 767px) {
+  .hero-slides-frame {
+    height: clamp(27rem, 70vh, 38rem);
+  }
+  .hero-slides-track {
+    height: 100%;
+  }
+  .hero-announcement-slide,
+  .hero-recent-slide {
+    height: 100%;
+    min-height: 0;
+  }
+  .hero-announcement-content {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+  .hero-announcement-poster {
+    height: 100%;
+    min-height: 0;
+  }
+  .hero-announcement-poster-image {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 0%;
+    width: 100%;
+  }
+  .hero-announcement-details,
+  .hero-recent-content {
+    min-height: 0;
+  }
+  .hero-recent-content {
+    height: 100%;
+  }
+}
+
 /* تایپوگرافی اشعار */
 .poem-text {
   font-family: "Vazirmatn", serif;
