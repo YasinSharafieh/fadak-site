@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import AudioPlayer from "@/components/AudioPlayer";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { comparePersianDates } from "@/lib/jalali";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 type Audio = {
   id: string;
@@ -58,30 +60,41 @@ export default function AudioPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">کتابخانه صوتی</h1>
-        <p className="mt-2 text-white/70/70">آرشیو کامل صوت‌های مراسم‌های فدک</p>
-      </div>
+      <PageHeading
+        icon="headphones"
+        kicker="از آرشیو فدک"
+        title="کتابخانهٔ صوتی"
+        description="صوت‌های مراسم‌های فدک را جستجو کنید یا بر اساس شب اجرا مرور کنید."
+      />
 
-      {/* فیلترها */}
-      <div className="mt-8 flex flex-col gap-4 md:flex-row">
-        <input
-          type="text"
-          placeholder="جستجو در صوت‌ها..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] px-5 py-3"
-        />
-        <select
-          value={filterEvent}
-          onChange={(e) => setFilterEvent(e.target.value)}
-          className="w-full rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] px-5 py-3 md:w-auto md:max-w-md"
-        >
-          <option value="all">همه مراسم‌ها</option>
-          {events.map((e) => (
-            <option key={e.id} value={e.id}>{e.title} — {e.date_fa}</option>
-          ))}
-        </select>
+      <div className="page-filter-bar mt-8">
+        <label htmlFor="audio-search" className="sr-only">جستجو در صوت‌ها</label>
+        <div className="page-filter-search">
+          <FadakIcon name="search" size={18} />
+          <input
+            id="audio-search"
+            type="search"
+            placeholder="جستجو در صوت‌ها..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="page-filter-input"
+          />
+        </div>
+        <label className="page-filter-select-wrap">
+          <FadakIcon name="calendar" size={17} />
+          <span className="sr-only">فیلتر بر اساس مراسم</span>
+          <select
+            value={filterEvent}
+            onChange={(e) => setFilterEvent(e.target.value)}
+            className="page-filter-select"
+          >
+            <option value="all">همهٔ مراسم‌ها</option>
+            {events.map((e) => (
+              <option key={e.id} value={e.id}>{e.title} — {e.date_fa}</option>
+            ))}
+          </select>
+          <FadakIcon name="chevronDown" size={16} className="page-filter-select-chevron" />
+        </label>
       </div>
 
       {/* لیست صوت‌ها */}

@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 const amounts = [50000, 100000, 200000, 500000, 1000000];
 
@@ -30,25 +33,27 @@ export default function DonatePage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center animate-fade-in">
-        <div className="text-6xl">❤️</div>
+      <div className="form-success-state mx-auto max-w-2xl px-4 py-20 text-center animate-fade-in">
+        <span className="form-success-icon"><FadakIcon name="check" size={28} /></span>
         <h1 className="mt-4 text-2xl font-extrabold text-white">از حمایت شما سپاسگزاریم!</h1>
-        <p className="mt-3 text-white/70/70">درخواست کمک شما ثبت شد. به‌زودی با شما تماس می‌گیریم.</p>
-        <a href="/" className="btn-green mt-6 inline-block rounded-full px-6 py-3">بازگشت به خانه</a>
+        <p className="mt-3 text-white/70">درخواست کمک شما ثبت شد. به‌زودی با شما تماس می‌گیریم.</p>
+        <Link href="/" className="btn-green mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3"><FadakIcon name="home" size={17} />بازگشت به خانه</Link>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">کمک به هیئت</h1>
-        <p className="mt-2 text-white/70/70">حمایت مالی از مراسم‌ها و فعالیت‌های هیئت فدائیان حضرت زهرا (س)</p>
-      </div>
+      <PageHeading
+        icon="handHeart"
+        kicker="همراهی با حسینیه"
+        title="حمایت از هیئت"
+        description="پشتیبانی مالی از مراسم‌ها، فعالیت‌های فرهنگی و نگهداری حسینیه سیدالشهدا (ع)."
+      />
 
       {/* شفافیت */}
       <div data-motion="lift" className="gold-frame mt-8 rounded-3xl bg-[#1a1a1a] p-8">
-        <h2 className="text-lg font-extrabold text-white">کمک شما کجا مصرف می‌شه؟</h2>
+        <h2 className="page-section-title"><FadakIcon name="sparkles" size={19} />کمک شما کجا مصرف می‌شود؟</h2>
         <ul className="mt-4 space-y-2 text-sm leading-7 text-white/70/80">
           <li>• برگزاری مراسم‌های روضه هفتگی و مناسبت‌های مذهبی</li>
           <li>• تهیه و نگهداری تجهیزات صوتی و تصویری</li>
@@ -61,7 +66,7 @@ export default function DonatePage() {
         </p>
       </div>
 
-      <form data-motion="lift" onSubmit={handleSubmit} className="gold-frame mt-6 rounded-3xl bg-[#1a1a1a] p-8 space-y-6">
+      <form data-motion="lift" onSubmit={handleSubmit} className="application-form gold-frame mt-6 rounded-3xl bg-[#1a1a1a] p-8 space-y-6">
         <div>
           <label className="mb-2 block text-sm font-bold">مبلغ کمک (تومان)</label>
           <div className="flex flex-wrap gap-2">
@@ -69,12 +74,9 @@ export default function DonatePage() {
               <button
                 key={amt}
                 type="button"
+                aria-pressed={selectedAmount === amt}
                 onClick={() => { setSelectedAmount(amt); setCustomAmount(""); }}
-                className={`rounded-full px-5 py-2 transition ${
-                  selectedAmount === amt
-                    ? "bg-[#0b3d2e] text-white"
-                    : "border hover:bg-[#111111]"
-                }`}
+                className={`choice-chip rounded-full px-5 py-2 transition ${selectedAmount === amt ? "is-active bg-[#0b3d2e] text-white" : "border hover:bg-[#111111]"}`}
               >
                 {amt.toLocaleString("fa-IR")} تومان
               </button>
@@ -110,7 +112,7 @@ export default function DonatePage() {
           disabled={finalAmount <= 0}
           className="btn-gold w-full rounded-xl py-4 text-lg disabled:opacity-50"
         >
-          ثبت درخواست کمک
+          <span className="inline-flex items-center justify-center gap-2"><FadakIcon name="handHeart" size={19} />ثبت درخواست کمک</span>
         </button>
       </form>
 
@@ -118,8 +120,8 @@ export default function DonatePage() {
       <div className="mt-6 rounded-2xl bg-[#0b3d2e] p-6 text-center text-white">
         <p className="font-bold">کمک مستقیم با کارت</p>
         <p className="mt-2 text-sm text-white/80">برای اطلاعات بیشتر با ادمین تلگرام در تماس باشید</p>
-        <a href="https://t.me/fadak_media_bot" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-full bg-[#0e7c7b] px-5 py-2 text-sm font-bold text-white">
-          تماس در تلگرام
+        <a href="https://t.me/fadak_media_bot" target="_blank" rel="noopener noreferrer" className="event-action mt-3 rounded-full bg-[#0e7c7b] px-5 py-2 text-sm font-bold text-white">
+          <FadakIcon name="plane" size={15} />تماس در تلگرام
         </a>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import AudioPlayer from "./AudioPlayer";
 import VideoPlayer from "./VideoPlayer";
 import EngageBar from "./EngageBar";
+import FadakIcon, { type FadakIconName } from "./FadakIcon";
 
 type Props = {
   photos: { id: string; url: string; caption?: string }[];
@@ -23,10 +24,10 @@ export default function CeremonyTabs({ photos, audios, videos, ceremonyHref = "/
   const [tab, setTab] = useState<"photos" | "audios" | "videos">("photos");
   const [playingId, setPlayingId] = useState<string | null>(null);
 
-  const tabs = [
-    { id: "photos" as const, label: `📷 عکس‌ها (${photos.length})` },
-    { id: "audios" as const, label: `🎵 صوت‌ها (${audios.length})` },
-    { id: "videos" as const, label: `🎬 ویدیوها (${videos.length})` },
+  const tabs: { id: "photos" | "audios" | "videos"; label: string; icon: FadakIconName }[] = [
+    { id: "photos", label: `عکس‌ها (${photos.length})`, icon: "gallery" },
+    { id: "audios", label: `صوت‌ها (${audios.length})`, icon: "headphones" },
+    { id: "videos", label: `ویدیوها (${videos.length})`, icon: "video" },
   ];
 
   return (
@@ -35,14 +36,16 @@ export default function CeremonyTabs({ photos, audios, videos, ceremonyHref = "/
         {tabs.map((t) => (
           <button
             key={t.id}
+            type="button"
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-3 py-2 text-xs font-bold transition sm:px-5 sm:text-sm ${
+            aria-pressed={tab === t.id}
+            className={`ceremony-tab inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold transition sm:px-5 sm:text-sm ${
               tab === t.id
-                ? "bg-[#0b3d2e] text-[#F7F3E8]"
+                ? "is-active bg-[#0b3d2e] text-[#F7F3E8]"
                 : "bg-[#1a1a1a] text-white/70 hover:bg-[#111111]"
             }`}
           >
-            {t.label}
+            <FadakIcon name={t.icon} size={16} />{t.label}
           </button>
         ))}
       </div>
@@ -86,14 +89,14 @@ export default function CeremonyTabs({ photos, audios, videos, ceremonyHref = "/
                     ) : playingId === v.id && v.aparat_id ? (
                       <VideoPlayer aparatId={v.aparat_id} title={v.title} thumbnail={v.thumbnail} videoId={v.id} />
                     ) : (
-                      <button onClick={() => setPlayingId(v.id)} className="absolute inset-0 block w-full">
+                      <button type="button" onClick={() => setPlayingId(v.id)} aria-label={`پخش ${v.title}`} className="absolute inset-0 block w-full">
                         {v.thumbnail ? (
                           <img src={v.thumbnail} alt={v.title} className="h-full w-full object-cover" />
                         ) : (
-                          <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0B3D2E] to-[#0E7C7B]" />
+                          <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0B3D2E] to-[#0E7C7B] text-white/40"><FadakIcon name="video" size={40} /></span>
                         )}
                         <span className="absolute inset-0 flex items-center justify-center">
-                          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-3xl text-white">▶</span>
+                          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-white shadow-xl"><FadakIcon name="play" size={20} /></span>
                         </span>
                         {v.duration && <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-xs text-white">{v.duration}</span>}
                       </button>

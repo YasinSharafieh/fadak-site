@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import EngageBar from "@/components/EngageBar";
@@ -34,13 +36,13 @@ export default function ReelsListPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">ریلزها</h1>
-        <p className="mt-2 text-sm text-white/60">از تازه‌ترین به قدیمی‌ترین</p>
-        <Link href="/reels" className="mt-4 inline-block rounded-full border border-white/20 px-5 py-2 text-sm hover:bg-white/10">
-          تماشای پیوسته
-        </Link>
-      </div>
+      <PageHeading
+        icon="reels"
+        kicker="ویدیوهای کوتاه فدک"
+        title="ریلزها"
+        description="تازه‌ترین ریلزها در ابتدا؛ برای تماشای پیوسته وارد حالت تمام‌صفحه شوید."
+        action={<Link href="/reels" className="page-heading-external"><FadakIcon name="play" size={15} />تماشای پیوسته<FadakIcon name="arrowLeft" size={14} /></Link>}
+      />
 
       {reels === null ? (
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" role="status" aria-busy="true">
@@ -63,9 +65,7 @@ export default function ReelsListPage() {
                   )}
                   <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0e7c7b]/90 text-white shadow-lg">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
+                      <FadakIcon name="play" size={16} />
                     </span>
                   </span>
                   {reel.duration ? (

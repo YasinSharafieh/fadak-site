@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ThemeImage from "@/components/ThemeImage";
+import FadakIcon from "@/components/FadakIcon";
 
 function safeNext() {
   const next = new URLSearchParams(window.location.search).get("next");
@@ -48,12 +49,12 @@ export default function LoginPage() {
     <div className="relative overflow-hidden">
       <div className="islamic-pattern-dark absolute inset-0 opacity-70" />
       <div className="relative mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-16">
-        <div data-motion="lift" className="w-full rounded-3xl border border-[#c9a227]/40 bg-[#1a1a1a] p-7 shadow-2xl">
+        <div data-motion="lift" className="auth-card w-full rounded-3xl border border-[#c9a227]/40 bg-[#1a1a1a] p-7 shadow-2xl">
           <div className="flex items-center justify-center gap-3">
             <ThemeImage darkSrc="/brand/fadak-mark.png" lightSrc="/brand/fadak-mark.png" alt="" className="h-14 w-14 object-contain" />
             <div>
               <p className="text-xs text-[#c9a227]">هیأت فدائیان حضرت زهرا (س)</p>
-              <h1 className="text-2xl font-extrabold text-white">ورود</h1>
+              <h1 className="auth-title"><FadakIcon name="account" size={19} />ورود</h1>
             </div>
           </div>
           <form onSubmit={submit} className="mt-6 space-y-4">
@@ -79,7 +80,7 @@ export default function LoginPage() {
               required
             />
             {error && <p className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
-            <button disabled={loading} className="btn-green w-full rounded-full py-3">{loading ? "در حال ورود..." : "ورود"}</button>
+            <button disabled={loading} className="btn-green auth-submit w-full rounded-full py-3"><FadakIcon name="account" size={17} />{loading ? "در حال ورود..." : "ورود"}</button>
           </form>
           <p className="mt-5 text-center text-sm text-white/70">
             اکانت ندارید؟{" "}

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { collections } from "@/data/mock";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 export const instant = false;
 
@@ -9,18 +11,21 @@ export default async function CollectionDetailPage({ params }: { params: Promise
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">
-      <Link href="/collections" className="text-sm text-[#14a3a2] hover:underline">← بازگشت به مجموعه‌ها</Link>
+      <Link href="/collections" className="page-back-link"><FadakIcon name="arrowRight" size={15} />بازگشت به مجموعه‌ها</Link>
 
-      <div data-motion="fade" className="mt-6 text-center">
-        <div className="text-6xl">🕌</div>
-        <h1 className="mt-4 text-3xl font-extrabold text-white">{collection?.name || "مجموعه"}</h1>
-        <p className="mt-2 text-white/70/70">آرشیو آثار {collection?.name}</p>
-      </div>
+      <PageHeading
+        className="mt-5"
+        icon="collection"
+        kicker="مجموعهٔ موضوعی"
+        title={collection?.name || "مجموعه"}
+        description={`آرشیو آثار ${collection?.name || "این مناسبت"}`}
+      />
 
-      <div data-motion="lift" className="gold-frame mt-10 rounded-3xl bg-[#1a1a1a] p-8 text-center">
-        <p className="text-white/70/70">محتوای این مجموعه به‌زودی اضافه می‌شود.</p>
-        <Link href="/archive" className="btn-green mt-4 inline-block rounded-full px-6 py-3">
-          مشاهده آرشیو مراسم‌ها
+      <div data-motion="lift" className="collection-empty-state gold-frame mt-10 rounded-3xl bg-[#1a1a1a] p-8 text-center">
+        <span className="collection-empty-icon"><FadakIcon name="archive" size={25} /></span>
+        <p className="mt-4 text-white/70">محتوای این مجموعه به‌زودی اضافه می‌شود.</p>
+        <Link href="/archive" className="btn-green mt-5 inline-flex items-center gap-2 rounded-full px-6 py-3">
+          <FadakIcon name="archive" size={17} />مشاهده آرشیو مراسم‌ها
         </Link>
       </div>
     </div>

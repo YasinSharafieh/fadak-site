@@ -6,6 +6,7 @@ import ShareButton from "@/components/ShareButton";
 import { getAparatVideoInfo } from "@/lib/aparat";
 import { fadakMapUrl } from "@/data/mock";
 import { coverByEvent } from "@/lib/ceremony";
+import FadakIcon from "@/components/FadakIcon";
 
 export const instant = false;
 
@@ -70,11 +71,11 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 animate-fade-in">
-      <Link href="/archive" className="text-sm text-[#14a3a2] hover:underline">← بازگشت به آرشیو</Link>
+      <Link href="/archive" className="page-back-link"><FadakIcon name="arrowRight" size={15} />بازگشت به آرشیو</Link>
 
       {/* هدر مراسم */}
-      <div data-motion="rise" className="gold-frame mt-4 rounded-3xl bg-[#1a1a1a] p-4 sm:p-8">
-        <div className="flex flex-col md:flex-row gap-6">
+      <div data-motion="rise" className="ceremony-detail-card gold-frame mt-4 rounded-3xl bg-[#1a1a1a] p-4 sm:p-8">
+        <div className="flex flex-col gap-6 md:flex-row">
           {posterUrl && (
             <a
               href={posterUrl}
@@ -87,26 +88,29 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
               <span className="mt-2 block text-center text-xs text-white/60">برای دیدن متن پوستر با اندازهٔ کامل، روی تصویر بزنید</span>
             </a>
           )}
-          <div className="flex-1 text-center md:text-right">
-            <h1 className="text-3xl font-extrabold text-white">{title}</h1>
-            <p className="mt-3 text-white/70/80">{dateFa} {dateHijri && `| ${dateHijri}`}</p>
-            {speaker && <p className="mt-2 text-sm"><span className="font-bold">سخنران:</span> {speaker}</p>}
-            <p className="mt-1 text-sm"><span className="font-bold">مداحان:</span> {maddah}</p>
-            <p className="mt-1 text-sm text-white/70/70"><span className="font-bold">مکان:</span> {location}</p>
-            {address && <p className="mt-1 text-sm text-white/70/70"><span className="font-bold">آدرس:</span> {address}</p>}
+          <div className="min-w-0 flex-1 text-center md:text-right">
+            <p className="page-kicker">آلبوم زندهٔ مراسم</p>
+            <h1 className="ceremony-detail-title mt-2">{title}</h1>
+            <div className="ceremony-detail-meta mt-4">
+              <span><FadakIcon name="calendar" size={16} />{dateFa}{dateHijri && ` · ${dateHijri}`}</span>
+              {speaker && <span><FadakIcon name="microphone" size={16} /><strong>سخنران:</strong> {speaker}</span>}
+              <span><FadakIcon name="audio" size={16} /><strong>مداحان:</strong> {maddah}</span>
+              <span><FadakIcon name="mapPin" size={16} /><strong>مکان:</strong> {location}</span>
+              {address && <span><FadakIcon name="route" size={16} /><strong>آدرس:</strong> {address}</span>}
+            </div>
 
             {/* دکمه‌های اقدام */}
-            <div className="mt-6 flex flex-wrap gap-3 justify-center md:justify-start">
+            <div className="mt-6 flex flex-wrap justify-center gap-2 md:justify-start">
               {mapUrl && (
-                <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="btn-green rounded-full px-5 py-2 text-sm">
-                  🗺️ مسیریابی
+                <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="btn-green event-action rounded-full px-5 py-2 text-sm">
+                  <FadakIcon name="route" size={16} />مسیریابی
                 </a>
               )}
-              <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">
-                📅 افزودن به تقویم
+              <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="event-action rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">
+                <FadakIcon name="calendar" size={16} />افزودن به تقویم
               </a>
-              <a href={`https://t.me/fadak_media_bot`} target="_blank" rel="noopener noreferrer" className="rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">
-                🔔 یادآور تلگرام
+              <a href="https://t.me/fadak_media_bot" target="_blank" rel="noopener noreferrer" className="event-action rounded-full border px-5 py-2 text-sm hover:bg-[#111111] transition">
+                <FadakIcon name="bell" size={16} />یادآور تلگرام
               </a>
               <ShareButton title={title} path={`/archive/${event?.slug || slug}`} />
             </div>

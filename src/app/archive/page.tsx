@@ -6,6 +6,8 @@ import { supabase } from "@/lib/supabase";
 import { comparePersianDates } from "@/lib/jalali";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import CeremonyCard from "@/components/CeremonyCard";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 type Event = {
   id: string;
@@ -52,37 +54,35 @@ export default function ArchivePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">آرشیو مراسم‌ها</h1>
-        <p className="mt-2 text-white/70">همه مراسم‌های برگزار شده — هر مراسم یک آلبوم زنده</p>
-      </div>
+      <PageHeading
+        icon="archive"
+        kicker="کتابخانهٔ فدک"
+        title="آرشیو مراسم‌ها"
+        description="مجلس‌های برگزارشده را پیدا کنید؛ هر مراسم، آلبومی زنده و مستقل دارد."
+      />
 
-      <div className="mt-8 flex flex-col gap-4 md:flex-row">
-        <input
-          type="text"
-          placeholder="جستجو در مراسم‌ها..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] px-5 py-3"
-        />
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setFilter("all")}
-            className={`rounded-full px-5 py-3 transition ${filter === "all" ? "bg-[#0b3d2e] text-white" : "border hover:bg-[#111111]"}`}
-          >
-            همه
+      <div className="page-filter-bar mt-8">
+        <label htmlFor="archive-search" className="sr-only">جستجو در مراسم‌ها</label>
+        <div className="page-filter-search">
+          <FadakIcon name="search" size={18} />
+          <input
+            id="archive-search"
+            type="search"
+            placeholder="جستجو در مراسم‌ها..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="page-filter-input"
+          />
+        </div>
+        <div className="page-filter-chips" role="group" aria-label="فیلتر وضعیت مراسم">
+          <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")} className={`page-filter-chip ${filter === "all" ? "is-active" : ""}`}>
+            <FadakIcon name="archive" size={16} />همه
           </button>
-          <button
-            onClick={() => setFilter("upcoming")}
-            className={`rounded-full px-5 py-3 transition ${filter === "upcoming" ? "bg-[#0b3d2e] text-white" : "border hover:bg-[#111111]"}`}
-          >
-            آینده
+          <button type="button" aria-pressed={filter === "upcoming"} onClick={() => setFilter("upcoming")} className={`page-filter-chip ${filter === "upcoming" ? "is-active" : ""}`}>
+            <FadakIcon name="calendar" size={16} />آینده
           </button>
-          <button
-            onClick={() => setFilter("past")}
-            className={`rounded-full px-5 py-3 transition ${filter === "past" ? "bg-[#0b3d2e] text-white" : "border hover:bg-[#111111]"}`}
-          >
-            گذشته
+          <button type="button" aria-pressed={filter === "past"} onClick={() => setFilter("past")} className={`page-filter-chip ${filter === "past" ? "is-active" : ""}`}>
+            <FadakIcon name="check" size={16} />گذشته
           </button>
         </div>
       </div>

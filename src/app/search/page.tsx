@@ -6,6 +6,8 @@ import Link from "next/link";
 import EngageBar from "@/components/EngageBar";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { comparePersianDates } from "@/lib/jalali";
+import FadakIcon, { type FadakIconName } from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 type Result = {
   type: "event" | "audio" | "video" | "photo" | "reel" | "poem";
@@ -137,46 +139,45 @@ export default function SearchPage() {
     window.history.pushState({}, "", `/search?q=${encodeURIComponent(query)}`);
   };
 
-  const getIcon = (type: string) => {
+  const getIcon = (type: Result["type"]): FadakIconName => {
     switch (type) {
-      case "event": return "🕌";
-      case "audio": return "🎵";
-      case "video": return "🎬";
-      case "reel": return "🎞️";
-      case "poem": return "📜";
-      case "photo": return "📷";
-      default: return "📄";
+      case "event": return "mosque";
+      case "audio": return "headphones";
+      case "video": return "video";
+      case "reel": return "reels";
+      case "poem": return "poem";
+      case "photo": return "gallery";
+      default: return "document";
     }
   };
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">جستجوی سراسری</h1>
-        <p className="mt-2 text-white/70/70">جستجو در مراسم‌ها، صوت‌ها، ویدیوها، ریلزها و اشعار</p>
-      </div>
+      <PageHeading
+        icon="search"
+        kicker="در تمام کتابخانه"
+        title="جستجوی سراسری"
+        description="جستجو در مراسم‌ها، صوت‌ها، ویدیوها، ریلزها و اشعار."
+      />
 
-      <form onSubmit={handleSubmit} className="mt-8">
-        <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-0 flex-1">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="نام مراسم، مداح، عنوان صوت یا ریلز..."
-              className="w-full rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] py-4 pe-16 ps-6 text-lg"
-            />
-            <button type="submit" aria-label="جستجو" title="جستجو" className="absolute end-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#0e7c7b] text-white shadow-lg transition hover:bg-[#14a3a2]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-            </button>
-          </div>
-          <button type="submit" className="btn-gold rounded-full px-8 py-4">
-            جستجو
+      <form onSubmit={handleSubmit} className="search-page-form mt-8">
+        <div className="search-page-field">
+          <label htmlFor="global-search" className="sr-only">عبارت مورد نظر برای جستجو</label>
+          <input
+            id="global-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="نام مراسم، مداح، عنوان صوت یا ریلز..."
+            className="search-page-input"
+          />
+          <button type="submit" aria-label="جستجو" title="جستجو" className="search-page-submit">
+            <FadakIcon name="search" size={20} />
           </button>
         </div>
+        <button type="submit" className="btn-gold search-page-submit-label rounded-full px-8 py-4">
+          <FadakIcon name="search" size={17} />جستجو
+        </button>
       </form>
 
       <div className="mt-8">
@@ -191,12 +192,12 @@ export default function SearchPage() {
               {results.map((r) => (
                 <div key={`${r.type}-${r.id}`} className="card-hover flex items-center gap-4 rounded-2xl bg-[#1a1a1a] p-4 shadow">
                   <Link href={r.url} className="flex min-w-0 flex-1 items-center gap-4">
-                    <span className="text-2xl">{getIcon(r.type)}</span>
+                    <span className="search-result-icon"><FadakIcon name={getIcon(r.type)} size={22} /></span>
                     <div className="min-w-0 flex-1">
                       <div className="font-bold">{r.title}</div>
                       {r.subtitle && <div className="text-sm text-white/70/60">{r.subtitle}</div>}
                     </div>
-                    <span className="text-[#14a3a2]">←</span>
+                    <FadakIcon name="arrowLeft" size={17} className="text-[#14a3a2]" />
                   </Link>
                   {(r.type === "video" || r.type === "audio" || r.type === "reel") && (
                     <EngageBar type={r.type} id={r.id} title={r.title} href={r.url} thumb={r.thumb} compact />

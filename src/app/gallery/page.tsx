@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { supabase } from "@/lib/supabase";
 import { comparePersianDates } from "@/lib/jalali";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 function visibleCaption(caption?: string) {
   const text = (caption || "").trim();
@@ -59,23 +61,29 @@ export default function GalleryPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">گالری عکس</h1>
-        <p className="mt-2 text-white/70/70">تصاویر مراسم‌های فدک</p>
-      </div>
+      <PageHeading
+        icon="gallery"
+        kicker="آرشیو تصویری"
+        title="گالری تصاویر"
+        description="عکس‌های ثبت‌شده از مراسم‌های فدک را بر اساس شب اجرا مرور کنید."
+      />
 
-      {/* فیلتر */}
-      <div className="mx-auto mt-8 max-w-md">
-        <select
-          value={filterEvent}
-          onChange={(e) => setFilterEvent(e.target.value)}
-          className="w-full rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] px-5 py-3"
-        >
-          <option value="all">همه مراسم‌ها</option>
-          {events.map((e) => (
-            <option key={e.id} value={e.id}>{e.title} — {e.date_fa}</option>
-          ))}
-        </select>
+      <div className="page-filter-bar page-filter-bar-centered mt-8">
+        <label className="page-filter-select-wrap">
+          <FadakIcon name="calendar" size={17} />
+          <span className="sr-only">فیلتر بر اساس مراسم</span>
+          <select
+            value={filterEvent}
+            onChange={(e) => setFilterEvent(e.target.value)}
+            className="page-filter-select"
+          >
+            <option value="all">همهٔ مراسم‌ها</option>
+            {events.map((e) => (
+              <option key={e.id} value={e.id}>{e.title} — {e.date_fa}</option>
+            ))}
+          </select>
+          <FadakIcon name="chevronDown" size={16} className="page-filter-select-chevron" />
+        </label>
       </div>
 
       {/* گالری */}
@@ -88,8 +96,11 @@ export default function GalleryPage() {
           filtered.map((photo) => (
             <button
               key={photo.id}
+              type="button"
               onClick={() => setLightbox(photo)}
-              className="group relative overflow-hidden rounded-2xl"
+              aria-label={visibleCaption(photo.caption) || "نمایش تصویر مراسم"}
+              aria-haspopup="dialog"
+              className="gallery-photo-card group relative overflow-hidden rounded-2xl"
             >
               <img
                 src={photo.url}
@@ -114,7 +125,10 @@ export default function GalleryPage() {
       {/* لایت‌باکس */}
       {lightbox && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="gallery-lightbox fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={visibleCaption(lightbox.caption) || "تصویر مراسم"}
           onClick={() => setLightbox(null)}
         >
           <div className="w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
@@ -123,10 +137,12 @@ export default function GalleryPage() {
               <p className="mt-4 text-center text-white">{visibleCaption(lightbox.caption)}</p>
             )}
             <button
+              type="button"
               onClick={() => setLightbox(null)}
-              className="absolute top-4 right-4 rounded-full bg-[#1a1a1a]/20 p-3 text-white hover:bg-[#1a1a1a]/30 transition"
+              aria-label="بستن تصویر"
+              className="icon-control absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#1a1a1a]/70 text-white hover:bg-[#1a1a1a] transition"
             >
-              ✕
+              <FadakIcon name="close" size={20} />
             </button>
           </div>
         </div>

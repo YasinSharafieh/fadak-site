@@ -1,57 +1,79 @@
 import Link from "next/link";
-import { fadakMapPlace } from "@/data/mock";
+import { fadakAddress, fadakMapUrl } from "@/data/mock";
 import ThemeImage from "@/components/ThemeImage";
+import FadakIcon, { type FadakIconName } from "@/components/FadakIcon";
+
+const quickLinks: { href: string; label: string; icon: FadakIconName }[] = [
+  { href: "/events", label: "مراسم آینده", icon: "calendar" },
+  { href: "/archive", label: "آرشیو مراسم", icon: "archive" },
+  { href: "/audio", label: "کتابخانه صوتی", icon: "headphones" },
+  { href: "/videos", label: "نماهنگ‌ها", icon: "video" },
+  { href: "/poems", label: "متن شعر", icon: "poem" },
+  { href: "/reels", label: "ریلز فدک", icon: "reels" },
+  { href: "/gallery", label: "گالری تصاویر", icon: "gallery" },
+  { href: "/collections", label: "مجموعه‌ها", icon: "collection" },
+  { href: "/about-heyat", label: "حسینیه", icon: "mosque" },
+  { href: "/about-taheri", label: "رسانه", icon: "media" },
+];
+
+const partnerLinks = [
+  { href: "https://noorieh.ir/", label: "پایگاه اطلاع‌رسانی نوریه" },
+  { href: "https://gharaar.net/", label: "کاروان قرار بی‌قرارها" },
+  { href: "https://farsi.khamenei.ir/", label: "پایگاه رهبر معظم انقلاب" },
+  { href: "https://fotros.ir/", label: "پایگاه اطلاع‌رسانی فطرس" },
+];
 
 export default function Footer() {
   return (
-    <footer data-motion="fade" className="mt-16 bg-black border-t border-white/10 text-white">
-      <div className="mx-auto max-w-7xl px-4 py-12">
-        <div className="grid gap-8 md:grid-cols-4">
-          <div>
-            <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-16 w-auto max-w-full object-contain" />
-            <p className="mt-3 text-xs text-white/60">حفظ و نشر آثار کربلایی حسین طاهری</p>
-            <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا (س)" className="mt-6 h-40 w-auto max-w-[220px] object-contain" />
-            <p className="mt-4 text-sm leading-6 text-white/70">
+    <footer data-motion="fade" className="site-footer mt-16 border-t border-white/10 bg-black text-white">
+      <div className="mx-auto max-w-7xl px-4 py-10 md:py-12">
+        <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1.1fr_0.9fr]">
+          <div className="footer-brand-column">
+            <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-14 w-auto max-w-full object-contain" />
+            <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا (س)" className="mt-5 h-28 w-auto max-w-[180px] object-contain" />
+            <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
               پایگاه حفظ و نشر آثار کربلایی حسین طاهری و هیأت فدائیان حضرت زهرا (س) — آرشیو زنده و مرجع دیجیتال.
             </p>
           </div>
 
-          <div>
-            <h3 className="font-extrabold text-[#14a3a2]">نشانی</h3>
-            <p className="mt-3 text-sm leading-6 text-white/70">
-              تهران، میدان هفتم تیر، خیابان مفتح جنوبی، خیابان ورزنده (جنب ورزشگاه شهید شیرودی)، خیابان ملک الشعراء بهار، حسینیه سیدالشهدا (ع)
-            </p>
-            <a href={fadakMapPlace} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm text-[#14a3a2] hover:underline">
-              🗺️ مشاهده روی نقشه
+          <div className="footer-info-card">
+            <h3 className="footer-heading"><span><FadakIcon name="mapPin" size={17} /></span>نشانی حسینیه</h3>
+            <p className="mt-3 text-sm leading-7 text-white/70">{fadakAddress}</p>
+            <a href={fadakMapUrl} target="_blank" rel="noopener noreferrer" className="footer-map-link mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
+              <FadakIcon name="route" size={17} />مسیریابی
             </a>
           </div>
 
           <div>
-            <h3 className="font-extrabold text-[#14a3a2]">دسترسی سریع</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><Link href="/events" className="text-white/70 hover:text-[#14a3a2] transition">مراسم آینده</Link></li>
-              <li><Link href="/archive" className="text-white/70 hover:text-[#14a3a2] transition">آرشیو مراسم</Link></li>
-              <li><Link href="/audio" className="text-white/70 hover:text-[#14a3a2] transition">کتابخانه صوتی</Link></li>
-              <li><Link href="/videos" className="text-white/70 hover:text-[#14a3a2] transition">نماهنگ‌ها</Link></li>
-              <li><Link href="/reels" className="text-white/70 hover:text-[#14a3a2] transition">ریلز فدک</Link></li>
-              <li><Link href="/poems" className="text-white/70 hover:text-[#14a3a2] transition">اشعار</Link></li>
+            <h3 className="footer-heading"><span><FadakIcon name="sparkles" size={17} /></span>دسترسی سریع</h3>
+            <ul className="footer-link-grid mt-3">
+              {quickLinks.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="footer-link">
+                    <FadakIcon name={item.icon} size={15} />{item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h3 className="font-extrabold text-[#14a3a2]">پیوندهای مرتبط</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li><a href="https://noorieh.ir/" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-[#14a3a2] transition">پایگاه اطلاع‌رسانی نوریه</a></li>
-              <li><a href="https://gharaar.net/" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-[#14a3a2] transition">کاروان قرار بی‌قرارها</a></li>
-              <li><a href="https://farsi.khamenei.ir/" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-[#14a3a2] transition">پایگاه رهبر معظم انقلاب</a></li>
-              <li><a href="https://fotros.ir/" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-[#14a3a2] transition">پایگاه اطلاع‌رسانی فطرس</a></li>
+            <h3 className="footer-heading"><span><FadakIcon name="globe" size={17} /></span>پیوندهای مرتبط</h3>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {partnerLinks.map((item) => (
+                <li key={item.href}>
+                  <a href={item.href} target="_blank" rel="noopener noreferrer" className="footer-partner-link">
+                    <span>{item.label}</span><FadakIcon name="external" size={13} />
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-white/10 pt-6 text-center text-sm text-white/50">
+        <div className="footer-bottom mt-9 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-center text-sm text-white/50 sm:flex-row sm:text-right">
           <p>هیأت فدائیان حضرت زهرا (س) — تمامی حقوق محفوظ است.</p>
-          <p className="mt-2">ساخته شده با ❤️ برای حفظ و نشر آثار اهل بیت (ع)</p>
+          <p className="inline-flex items-center gap-2">ساخته‌شده با <FadakIcon name="heart" size={14} className="text-[#c9a227]" /> برای حفظ و نشر آثار اهل بیت (ع)</p>
         </div>
       </div>
     </footer>

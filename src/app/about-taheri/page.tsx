@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import ThemeImage from "@/components/ThemeImage";
 import CenteredScroller from "@/components/CenteredScroller";
 import MediaScroller from "@/components/MediaScroller";
+import PageHeading from "@/components/PageHeading";
 
 export const metadata = { title: "رسانه حسین طاهری | فدک" };
 
@@ -146,6 +147,13 @@ export default function AboutTaheriPage() {
       <div className="islamic-pattern-dark pointer-events-none absolute inset-0 opacity-30" />
       <div className="media-glow pointer-events-none absolute left-1/2 top-16 h-72 w-72 -translate-x-1/2 rounded-full" />
       <div data-motion="fade" className="relative mx-auto max-w-7xl px-3 py-10 sm:px-4">
+        <PageHeading
+          className="mb-7"
+          icon="media"
+          kicker="حساب‌های رسمی و پیوندها"
+          title="رسانه‌های حسین طاهری"
+          description="دسترسی یک‌جا به رسانه‌های فدک، حسین طاهری و مجموعه‌های مرتبط."
+        />
         <CenteredScroller>
           <div className="media-board">
             <section className="media-col">

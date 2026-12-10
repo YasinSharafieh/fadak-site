@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useVideoPlayer } from "@/context/VideoPlayerContext";
+import FadakIcon from "@/components/FadakIcon";
 
 /**
  * پلیر سراسری — یک iframe واحد که هرگز در DOM جابه‌جا یا بازسازی نمی‌شود.
@@ -111,7 +112,7 @@ export default function GlobalVideoPlayer() {
 
         {failed ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#0b3d2e] to-[#0e7c7b] p-6 text-center">
-            <div className="text-4xl">🎬</div>
+            <FadakIcon name="video" size={34} className="text-white/80" />
             <p className="font-bold text-white">این ویدیو در حال حاضر در دسترس نیست</p>
             <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="btn-green rounded-full px-5 py-2 text-sm">
               مشاهده در آپارات

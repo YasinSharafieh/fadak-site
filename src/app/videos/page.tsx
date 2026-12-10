@@ -5,6 +5,8 @@ import Link from "next/link";
 import EngageBar from "@/components/EngageBar";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { supabase } from "@/lib/supabase";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 type Video = {
   id: string;
@@ -34,17 +36,17 @@ export default function VideosPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">نماهنگ‌ها و ویدیوها</h1>
-        <p className="mt-2 text-white/60">ویدیوهای کانال آپارات فدک</p>
-        <a href="https://www.aparat.com/fadakinfo" target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-full border border-white/20 px-5 py-2 text-sm hover:bg-white/10 transition">
-          🎬 کانال آپارات فدک
-        </a>
-      </div>
+      <PageHeading
+        icon="video"
+        kicker="کتابخانهٔ تصویری"
+        title="نماهنگ‌ها و ویدیوها"
+        description="آثار تصویری ثبت‌شده در کانال فدک را یک‌جا تماشا کنید."
+        action={<a href="https://www.aparat.com/fadakinfo" target="_blank" rel="noopener noreferrer" className="page-heading-external"><FadakIcon name="video" size={16} />کانال آپارات فدک<FadakIcon name="external" size={14} /></a>}
+      />
 
       {loading && (
         <section className="mt-12">
-          <h2 className="text-2xl font-extrabold text-white">نماهنگ‌ها</h2>
+          <h2 className="page-section-title"><FadakIcon name="reels" size={20} />نماهنگ‌ها</h2>
           <div className="mt-6">
             <SectionSkeleton kind="video-grid" />
           </div>
@@ -54,7 +56,7 @@ export default function VideosPage() {
       {/* نماهنگ‌ها */}
       {!loading && namahang.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-2xl font-extrabold text-white">نماهنگ‌ها</h2>
+          <h2 className="page-section-title"><FadakIcon name="reels" size={20} />نماهنگ‌ها</h2>
           <div data-motion-stagger="media" className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {namahang.map((v) => (
                 <div
@@ -69,10 +71,10 @@ export default function VideosPage() {
                     {v.thumbnail ? (
                       <img src={v.thumbnail} alt={v.title} className="h-full w-full object-cover transition group-hover:scale-105" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0b3d2e] to-[#0e7c7b] text-4xl text-white/20">🎬</div>
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0b3d2e] to-[#0e7c7b] text-white/45"><FadakIcon name="video" size={42} /></div>
                     )}
                     <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-2xl text-white transition group-hover:bg-[#0e7c7b] group-hover:scale-110">▶</span>
+                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white transition group-hover:bg-[#0e7c7b] group-hover:scale-110"><FadakIcon name="play" size={20} /></span>
                     </span>
                     {v.duration && (
                       <span className="absolute bottom-2 left-2 rounded bg-black/80 px-2 py-1 text-xs text-white">{v.duration}</span>

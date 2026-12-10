@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import FadakIcon from "@/components/FadakIcon";
 import type { NextMajles } from "@/lib/jalali";
 
 type Recent = {
@@ -75,8 +76,8 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
                   alt="پوستر کامل مراسم بعدی؛ برای بزرگ‌نمایی کلیک کنید"
                   className="hero-announcement-poster-image h-auto max-h-[65vh] w-full max-w-full object-contain md:max-h-[340px] md:w-auto"
                 />
-                <span className="mt-2 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-black">
-                  مشاهدهٔ پوستر کامل ↗
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-black">
+                  مشاهدهٔ پوستر کامل<FadakIcon name="external" size={13} />
                 </span>
               </a>
             )}
@@ -88,14 +89,14 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
                 {announcement?.speaker && <p className="mt-1 text-sm text-white/80">سخنران: {announcement.speaker}</p>}
                 {announcement?.maddah && <p className="mt-1 text-sm text-white/80">مداحان: {announcement.maddah}</p>}
                 {announcement?.location ? (
-                  <p className="mt-1 line-clamp-2 text-sm text-white/80">📍 {announcement.location}</p>
+                  <p className="mt-1 flex items-start gap-1.5 text-sm text-white/80"><FadakIcon name="mapPin" size={15} />{announcement.location}</p>
                 ) : (
                   <p className="mt-1 text-sm text-white/70">ساعت ۱۹:۳۰ · حسینیه سیدالشهدا (ع)</p>
                 )}
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
-                <Link href="/events" className="btn-gold rounded-full px-5 py-2.5 text-sm">جزئیات و مسیریابی</Link>
-                <Link href="/archive" className="rounded-full border border-white/30 px-5 py-2.5 text-sm hover:bg-white/10">آرشیو مراسمات</Link>
+                <Link href="/events" className="btn-gold inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"><FadakIcon name="calendar" size={15} />جزئیات و مسیریابی</Link>
+                <Link href="/archive" className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm hover:bg-white/10"><FadakIcon name="archive" size={15} />آرشیو مراسم‌ها</Link>
               </div>
             </div>
           </div>
@@ -121,11 +122,11 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
 
       {count > 1 && (
         <>
-          <button type="button" onClick={() => go(1)} aria-label="اسلاید بعدی" className="keep-contrast absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-[#0e7c7b]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6" /></svg>
+          <button type="button" onClick={() => go(1)} aria-label="اسلاید بعدی" className="keep-contrast absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-[#0e7c7b]">
+            <FadakIcon name="arrowRight" size={17} />
           </button>
-          <button type="button" onClick={() => go(-1)} aria-label="اسلاید قبلی" className="keep-contrast absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-[#0e7c7b]">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6" /></svg>
+          <button type="button" onClick={() => go(-1)} aria-label="اسلاید قبلی" className="keep-contrast absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-[#0e7c7b]">
+            <FadakIcon name="arrowLeft" size={17} />
           </button>
           <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
             {Array.from({ length: count }, (_, i) => (

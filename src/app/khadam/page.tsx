@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 const skills = [
   "صوت و صدابرداری",
@@ -43,23 +46,25 @@ export default function KhadamPage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center animate-fade-in">
-        <div className="text-6xl">✅</div>
+      <div className="form-success-state mx-auto max-w-2xl px-4 py-20 text-center animate-fade-in">
+        <span className="form-success-icon"><FadakIcon name="check" size={28} /></span>
         <h1 className="mt-4 text-2xl font-extrabold text-white">درخواست شما ثبت شد!</h1>
-        <p className="mt-3 text-white/70/70">از اینکه می‌خواهید خادم هیئت باشید سپاسگزاریم. به‌زودی با شما تماس می‌گیریم.</p>
-        <a href="/" className="btn-green mt-6 inline-block rounded-full px-6 py-3">بازگشت به خانه</a>
+        <p className="mt-3 text-white/70">از اینکه می‌خواهید خادم هیئت باشید سپاسگزاریم. به‌زودی با شما تماس می‌گیریم.</p>
+        <Link href="/" className="btn-green mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3"><FadakIcon name="home" size={17} />بازگشت به خانه</Link>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">ثبت‌نام خادمین فدک</h1>
-        <p className="mt-2 text-white/70/70">برای خدمت در هیئت ثبت‌نام کنید — هر مهارتی ارزشمند است</p>
-      </div>
+      <PageHeading
+        icon="users"
+        kicker="خدمت داوطلبانه"
+        title="خادم فدک شوید"
+        description="برای خدمت در هیئت ثبت‌نام کنید؛ هر مهارت و هر میزان همراهی ارزشمند است."
+      />
 
-      <form data-motion="rise" onSubmit={handleSubmit} className="gold-frame mt-8 rounded-3xl bg-[#1a1a1a] p-8 space-y-6">
+      <form data-motion="rise" onSubmit={handleSubmit} className="application-form gold-frame mt-8 rounded-3xl bg-[#1a1a1a] p-8 space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-bold">نام و نام خانوادگی *</label>
@@ -83,12 +88,9 @@ export default function KhadamPage() {
               <button
                 key={skill}
                 type="button"
+                aria-pressed={selectedSkills.includes(skill)}
                 onClick={() => toggleSkill(skill)}
-                className={`rounded-full px-4 py-2 text-sm transition ${
-                  selectedSkills.includes(skill)
-                    ? "bg-[#0b3d2e] text-white"
-                    : "border hover:bg-[#111111]"
-                }`}
+                className={`choice-chip rounded-full px-4 py-2 text-sm transition ${selectedSkills.includes(skill) ? "is-active bg-[#0b3d2e] text-white" : "border hover:bg-[#111111]"}`}
               >
                 {skill}
               </button>

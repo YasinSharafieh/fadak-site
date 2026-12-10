@@ -7,6 +7,8 @@ import CopyPoem from "@/components/CopyPoem";
 import EngageBar from "@/components/EngageBar";
 import { supabase } from "@/lib/supabase";
 import { comparePersianDates, parsePersianDate, toPersianDigits } from "@/lib/jalali";
+import FadakIcon from "@/components/FadakIcon";
+import PageHeading from "@/components/PageHeading";
 
 type Poem = {
   id: string;
@@ -107,19 +109,26 @@ export default function PoemsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 animate-fade-in">
-      <div data-motion="fade" className="text-center">
-        <h1 className="text-3xl font-extrabold text-white">اشعار و متون</h1>
-        <p className="mt-2 text-white/70">مراسم را انتخاب کنید تا شعرهای همان شب بیاید</p>
-      </div>
+      <PageHeading
+        icon="poem"
+        kicker="کتابخانهٔ نوشتاری"
+        title="اشعار و متون"
+        description="مراسم را انتخاب کنید تا شعرهای همان شب را بخوانید یا در متن‌ها جستجو کنید."
+      />
 
-      <div className="mx-auto mt-8 max-w-xl">
-        <input
-          type="text"
-          placeholder="جستجو در عنوان یا یک تکه از شعر..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-full rounded-full border border-[#0e7c7b]/40 bg-[#1a1a1a] px-6 py-4"
-        />
+      <div className="mx-auto mt-8 max-w-2xl">
+        <label htmlFor="poem-search" className="sr-only">جستجو در عنوان یا متن شعر</label>
+        <div className="page-filter-search page-filter-search-large">
+          <FadakIcon name="search" size={19} />
+          <input
+            id="poem-search"
+            type="search"
+            placeholder="جستجو در عنوان یا یک تکه از شعر..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="page-filter-input"
+          />
+        </div>
       </div>
 
       {loading ? (
