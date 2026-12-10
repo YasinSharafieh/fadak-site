@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -11,6 +10,7 @@ import SectionSkeleton from "@/components/SectionSkeleton";
 import EngageBar from "@/components/EngageBar";
 import CeremonyCard from "@/components/CeremonyCard";
 import HeroSlides from "@/components/HeroSlides";
+import ThemeImage from "@/components/ThemeImage";
 import ReelRail from "@/components/ReelRail";
 import ReelShelf from "@/components/ReelShelf";
 import FadakIcon from "@/components/FadakIcon";
@@ -160,26 +160,30 @@ export default function Home() {
         <div className="islamic-pattern-dark home-hero-pattern" />
         <div className="home-hero-inner mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 md:gap-10 md:py-12 lg:grid-cols-[0.88fr_1.12fr]">
           <div className="home-hero-copy keep-contrast text-center text-white md:text-right">
-            <div className="home-leadership-banner">
-              <Image
-                src="/brand/leadership/leadership-banner.webp"
-                alt="تصویر ترکیبی امام خمینی، آیت‌الله سیدعلی خامنه‌ای و آیت‌الله سیدمجتبی خامنه‌ای"
-                fill
-                priority
-                sizes="(max-width: 767px) 92vw, (max-width: 1279px) 44vw, 520px"
-                className="object-cover"
-              />
+            <div className="home-brand-row mb-5 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا" className="h-12 w-auto object-contain sm:h-14" />
+              <ThemeImage darkSrc="/brand/taheri-mark.png" lightSrc="/brand/taheri-mark-ink.png" alt="حسین طاهری" className="h-12 w-auto object-contain sm:h-14" />
+              <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-11 w-auto max-w-[7.5rem] object-contain sm:h-14 sm:max-w-[11rem]" />
             </div>
-            <h1 className="home-hero-title">آرشیو آثار کربلایی حسین طاهری</h1>
-            <div className="home-hero-actions mt-5 flex flex-wrap justify-center gap-3 md:justify-start">
+            <span className="home-hero-kicker">پایگاه حفظ و نشر آثار</span>
+            <h1 className="home-hero-title">فدک؛ خانهٔ روایت‌های ماندگار</h1>
+            <p className="home-hero-description">
+              مراسم‌ها، صوت‌ها، نماهنگ‌ها و شعرها؛ آرشیوی زنده برای همراهی با آثار هیئت فدائیان حضرت زهرا (س).
+            </p>
+            <div className="home-hero-proof-row" aria-label="بخش‌های پایگاه فدک">
+              <span><FadakIcon name="calendar" size={15} /> مراسم و آرشیو</span>
+              <span><FadakIcon name="audio" size={15} /> صوت و تصویر</span>
+              <span><FadakIcon name="poem" size={15} /> متن شعر</span>
+            </div>
+            <div className="home-hero-actions mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
               <Link href="/events" className="btn-green home-primary-action inline-flex items-center justify-center gap-2 rounded-full px-6 py-3">
-                <FadakIcon name="calendar" size={18} />مراسم پیش‌رو
+                <FadakIcon name="calendar" size={18} />مراسم آینده
               </Link>
               <Link href="/archive" className="home-secondary-action inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-white">
-                <FadakIcon name="archive" size={18} />آرشیو مراسم‌ها
+                <FadakIcon name="archive" size={18} />ورود به آرشیو
               </Link>
               <Link href="/reels" className="home-tertiary-action inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-white/90">
-                <FadakIcon name="reels" size={18} />ریلزها
+                <FadakIcon name="reels" size={18} />دیدن ریلزها
               </Link>
             </div>
           </div>
