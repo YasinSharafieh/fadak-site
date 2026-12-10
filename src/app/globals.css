@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Estedad";
+  src: url("/fonts/estedad-arabic-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   --fadak-black: #0a0a0a;
   --fadak-dark: #111111;
@@ -8,10 +16,11 @@
   --fadak-green-light: #0e7c7b;
   --fadak-gold: #c9a227;
   --fadak-cream: #f5f5f5;
+  --font-estedad: "Estedad";
 }
 
 @theme inline {
-  --font-sans: var(--font-vazirmatn);
+  --font-sans: var(--font-estedad);
 }
 
 html {
@@ -21,7 +30,7 @@ html {
 body {
   background-color: var(--fadak-black);
   color: #f5f5f5;
-  font-family: var(--font-vazirmatn), system-ui, sans-serif;
+  font-family: var(--font-estedad), system-ui, sans-serif;
 }
 
 img, video, iframe, canvas {
@@ -185,7 +194,7 @@ select, input, textarea {
 
 /* تایپوگرافی اشعار */
 .poem-text {
-  font-family: "Vazirmatn", serif;
+  font-family: var(--font-estedad), serif;
   line-height: 2.2;
   letter-spacing: 0.01em;
 }

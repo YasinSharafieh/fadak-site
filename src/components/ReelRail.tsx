@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import FadakIcon from "@/components/FadakIcon";
 import { supabase } from "@/lib/supabase";
 
 type Reel = {
@@ -10,14 +11,14 @@ type Reel = {
   cover_url?: string | null;
 };
 
-const ORBIT_VISIBLE = 8;
-const ORBIT_LIMIT = 12;
+const REEL_LIMIT = 12;
+const SKELETON_COUNT = 4;
 
 export default function ReelRail() {
   const [reels, setReels] = useState<Reel[] | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
-  const shown = reels === null ? null : reels.slice(0, ORBIT_LIMIT);
-  const isLong = shown !== null && shown.length > ORBIT_VISIBLE;
+  const shown = reels === null ? null : reels.slice(0, REEL_LIMIT);
+  const isLong = shown !== null && shown.length > 6;
 
   useEffect(() => {
     let gone = false;
@@ -29,7 +30,8 @@ export default function ReelRail() {
       const { data } = await supabase
         .from("reels")
         .select("id,title,cover_url,created_at")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(REEL_LIMIT);
       if (!gone) setReels((data || []) as Reel[]);
     }
     load();
@@ -39,50 +41,63 @@ export default function ReelRail() {
   }, []);
 
   useLayoutEffect(() => {
-    const el = rowRef.current;
-    if (el) el.scrollLeft = 0;
+    if (rowRef.current) rowRef.current.scrollLeft = 0;
   }, [shown?.length]);
 
   if (reels && reels.length === 0) return null;
 
   return (
-    <section data-motion="fade" className="reel-orbit" aria-label="ریلز">
-      <div ref={rowRef} className={`reel-orbit-row ${isLong ? "is-long" : ""}`} role={reels === null ? "status" : undefined} aria-busy={reels === null}>
-        {shown === null
-          ? [0, 1, 2].map((item) => (
-              <span key={item} className={`reel-orbit-item ${item === 0 ? "is-live" : ""}`} aria-hidden="true">
-                <span className="reel-orbit-slot">
-                  <span className="reel-orbit-disc">
-                    <span className="reel-orbit-ring" />
-                    <span className="reel-orbit-face fadak-shimmer" />
-                  </span>
-                </span>
-                <span className="reel-orbit-name is-bone fadak-shimmer" />
-              </span>
-            ))
-          : shown.map((reel, index) => (
-              <Link
-                key={reel.id}
-                href={`/reels#${reel.id}`}
-                className={`reel-orbit-item ${index === 0 ? "is-live" : ""}`}
-                aria-label={reel.title}
-              >
-                <span className="reel-orbit-slot">
-                  <span className="reel-orbit-disc">
-                    <span className="reel-orbit-ring" aria-hidden="true" />
-                    <span className="reel-orbit-face">
-                      {reel.cover_url ? <img src={reel.cover_url} alt="" /> : <span className="reel-orbit-empty" />}
-                      <span className="reel-orbit-play" aria-hidden="true">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                      </span>
+    <section data-motion="fade" className="reel-ribbon-section mx-auto max-w-7xl px-4 pt-4 sm:pt-5" aria-label="ریلز فدک">
+      <div className="reel-ribbon-panel">
+        <div className="reel-ribbon-head">
+          <div className="reel-ribbon-heading">
+            <span className="reel-ribbon-mark" aria-hidden="true"><FadakIcon name="reels" size={18} /></span>
+            <div>
+              <p className="reel-ribbon-eyebrow">لحظه‌هایی از نزدیک</p>
+              <h2 className="reel-ribbon-title">ریلزهای تازهٔ فدک</h2>
+            </div>
+          </div>
+          <Link href="/reels" className="reel-ribbon-all">
+            <span>همهٔ ریلزها</span><FadakIcon name="arrowLeft" size={15} />
+          </Link>
+        </div>
+
+        <div className="reel-ribbon-scroller">
+          <div
+            ref={rowRef}
+            className={`reel-ribbon-row ${isLong ? "is-long" : ""}`}
+            role={reels === null ? "status" : undefined}
+            aria-busy={reels === null}
+            aria-label={reels === null ? "در حال بارگذاری ریلزها" : "تازه‌ترین ریلزها"}
+          >
+            {shown === null
+              ? Array.from({ length: SKELETON_COUNT }, (_, index) => (
+                  <span key={index} className="reel-ribbon-item" aria-hidden="true">
+                    <span className="reel-ribbon-cover fadak-shimmer">
+                      <span className="reel-ribbon-play"><FadakIcon name="play" size={14} /></span>
                     </span>
+                    <span className="reel-ribbon-skeleton-line fadak-shimmer" />
                   </span>
-                </span>
-                <span className="reel-orbit-name">{reel.title}</span>
-              </Link>
-            ))}
+                ))
+              : shown.map((reel, index) => (
+                  <Link
+                    key={reel.id}
+                    href={`/reels#${reel.id}`}
+                    className={`reel-ribbon-item ${index === 0 ? "is-latest" : ""}`}
+                    aria-label={`${reel.title} — تماشای ریلز`}
+                    title={reel.title}
+                  >
+                    <span className="reel-ribbon-cover">
+                      {reel.cover_url ? <img src={reel.cover_url} alt="" loading={index > 3 ? "lazy" : "eager"} /> : <span className="reel-ribbon-placeholder" />}
+                      <span className="reel-ribbon-shade" aria-hidden="true" />
+                      {index === 0 && <span className="reel-ribbon-new">تازه</span>}
+                      <span className="reel-ribbon-play" aria-hidden="true"><FadakIcon name="play" size={14} /></span>
+                      <span className="reel-ribbon-name">{reel.title}</span>
+                    </span>
+                  </Link>
+                ))}
+          </div>
+        </div>
       </div>
     </section>
   );

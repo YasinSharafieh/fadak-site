@@ -32,11 +32,11 @@ function Mark() {
 
 export default function SectionSkeleton({ kind }: { kind: Kind }) {
   return (
-    <div role="status" aria-live="polite" aria-label={`در حال بارگذاری ${label[kind]}`} className={`keep-contrast col-span-full ${kind === "reel" ? "h-full" : ""}`}>
+    <div role="status" aria-live="polite" aria-label={`در حال بارگذاری ${label[kind]}`} className={`keep-contrast col-span-full ${kind === "reel" ? "h-full" : ""} ${kind === "video-row" ? "home-video-skeleton-row w-max shrink-0" : ""}`}>
       {kind === "video-row" && (
         <div className="flex gap-4">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="w-64 shrink-0 overflow-hidden rounded-2xl border border-white/5 bg-[#1a1a1a]">
+            <div key={i} className="home-video-skeleton-card w-[220px] shrink-0 overflow-hidden rounded-2xl sm:w-[260px]">
               <Bone className="aspect-video" />
               <div className="space-y-2 p-3">
                 <Bone className="h-4 w-4/5 rounded" />

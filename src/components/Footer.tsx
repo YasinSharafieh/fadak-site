@@ -19,7 +19,8 @@ const quickLinks: { href: string; label: string; icon: FadakIconName }[] = [
 const partnerLinks = [
   { href: "https://noorieh.ir/", label: "پایگاه اطلاع‌رسانی نوریه" },
   { href: "https://gharaar.net/", label: "کاروان قرار بی‌قرارها" },
-  { href: "https://farsi.khamenei.ir/", label: "پایگاه رهبر معظم انقلاب" },
+  { href: "https://leader.ir/", label: "پایگاه رهبر معظم انقلاب" },
+  { href: "https://farsi.khamenei.ir/", label: "پایگاه رهبر شهید انقلاب" },
   { href: "https://fotros.ir/", label: "پایگاه اطلاع‌رسانی فطرس" },
 ];
 
@@ -31,14 +32,14 @@ export default function Footer() {
           <div className="footer-brand-column">
             <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-14 w-auto max-w-full object-contain" />
             <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا (س)" className="mt-5 h-28 w-auto max-w-[180px] object-contain" />
-            <p className="mt-4 max-w-sm text-sm leading-7 text-white/65">
+            <p className="footer-copy mt-4 max-w-sm text-sm leading-7">
               پایگاه حفظ و نشر آثار کربلایی حسین طاهری و هیأت فدائیان حضرت زهرا (س) — آرشیو زنده و مرجع دیجیتال.
             </p>
           </div>
 
           <div className="footer-info-card">
             <h3 className="footer-heading"><span><FadakIcon name="mapPin" size={17} /></span>نشانی حسینیه</h3>
-            <p className="mt-3 text-sm leading-7 text-white/70">{fadakAddress}</p>
+            <p className="footer-copy mt-3 text-sm leading-7">{fadakAddress}</p>
             <a href={fadakMapUrl} target="_blank" rel="noopener noreferrer" className="footer-map-link mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
               <FadakIcon name="route" size={17} />مسیریابی
             </a>
@@ -71,9 +72,8 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="footer-bottom mt-9 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-center text-sm text-white/50 sm:flex-row sm:text-right">
+        <div className="footer-bottom mt-9 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-center text-sm sm:flex-row sm:text-right">
           <p>هیأت فدائیان حضرت زهرا (س) — تمامی حقوق محفوظ است.</p>
-          <p className="inline-flex items-center gap-2">ساخته‌شده با <FadakIcon name="heart" size={14} className="text-[#c9a227]" /> برای حفظ و نشر آثار اهل بیت (ع)</p>
         </div>
       </div>
     </footer>

@@ -5,13 +5,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 type Props = {
   children: ReactNode;
   className?: string;
+  containerClassName?: string;
 };
 
 /**
  * ردیف اسکرول‌دار با دکمه‌های قبلی/بعدی — برای همه بخش‌های افقی صفحه اصلی.
  * در چیدمان RTL: دکمه چپ = بعدی (محتوای بیشتر)، دکمه راست = قبلی.
  */
-export default function CarouselRow({ children, className = "" }: Props) {
+export default function CarouselRow({ children, className = "", containerClassName = "" }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -60,9 +61,10 @@ export default function CarouselRow({ children, className = "" }: Props) {
     "absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#0e7c7b] text-white shadow-xl ring-1 ring-white/20 transition hover:bg-[#14a3a2] hover:scale-110 disabled:opacity-0 disabled:pointer-events-none";
 
   return (
-    <div className="relative">
+    <div className={`relative ${containerClassName}`.trim()}>
       <div
         ref={ref}
+        data-motion-stagger="media"
         className={`flex gap-3 overflow-x-auto pb-3 no-scrollbar scroll-smooth ${className}`}
       >
         {children}

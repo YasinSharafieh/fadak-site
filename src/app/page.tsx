@@ -13,6 +13,7 @@ import HeroSlides from "@/components/HeroSlides";
 import ThemeImage from "@/components/ThemeImage";
 import ReelRail from "@/components/ReelRail";
 import ReelShelf from "@/components/ReelShelf";
+import LeadershipFeature from "@/components/LeadershipFeature";
 import FadakIcon, { type FadakIconName } from "@/components/FadakIcon";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import { artistFromTitle, comparePersianDates, formatViews, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
@@ -215,8 +216,12 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-discovery-strip mx-auto max-w-7xl px-4 py-6 md:py-8" aria-label="دسترسی سریع">
-        <div className="home-discovery-grid">
+      <section data-motion="rise" className="home-leaders-wrap mx-auto max-w-7xl px-4 pt-4" aria-label="رهبران انقلاب اسلامی">
+        <LeadershipFeature />
+      </section>
+
+      <section data-motion="rise" className="home-discovery-strip mx-auto max-w-7xl px-4 py-6 md:py-8" aria-label="دسترسی سریع">
+        <div className="home-discovery-grid" data-motion-stagger="media">
           {discoveryLinks.map((item, index) => (
             <Link key={item.href} href={item.href} className={`home-discovery-card home-discovery-card-${index + 1}`}>
               <span className="home-discovery-icon"><FadakIcon name={item.icon} size={21} /></span>
@@ -265,11 +270,11 @@ export default function Home() {
             href="/videos"
             linkLabel="همه نماهنگ‌ها"
           />
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {loading ? <SectionSkeleton kind="video-grid" /> : namahang.map((video) => (
+          <CarouselRow containerClassName="home-video-carousel-shell" className="home-video-carousel mt-4 gap-4">
+            {loading ? <SectionSkeleton kind="video-row" /> : namahang.map((video) => (
               <HomeVideoCard key={video.id} video={video} badge="نماهنگ تازه" detail={artistFromTitle(video.title)} />
             ))}
-          </div>
+          </CarouselRow>
         </div>
       </section>
 
@@ -282,11 +287,11 @@ export default function Home() {
           href="/videos"
           linkLabel="مرور کتابخانه"
         />
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {loading ? <SectionSkeleton kind="video-grid" /> : popular.map((video) => (
+        <CarouselRow containerClassName="home-video-carousel-shell" className="home-video-carousel mt-4 gap-4">
+          {loading ? <SectionSkeleton kind="video-row" /> : popular.map((video) => (
             <HomeVideoCard key={video.id} video={video} badge={formatViews(popularViews[video.aparat_id] || 0)} detail={artistFromTitle(video.title)} />
           ))}
-        </div>
+        </CarouselRow>
       </section>
 
       <section data-motion="slide" className="home-library-band py-8 md:py-10">
@@ -370,7 +375,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-community-section mx-auto max-w-7xl px-4 pb-10">
+      <section data-motion="lift" className="home-community-section mx-auto max-w-7xl px-4 pb-10">
         <HomeSectionHeading
           icon="users"
           eyebrow="همراهی با فدک"
