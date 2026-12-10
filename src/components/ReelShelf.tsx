@@ -39,12 +39,9 @@ export default function ReelShelf() {
   return (
     <section data-motion="fade" className="mx-auto max-w-7xl px-4 py-8" aria-label="همه ریلزها">
       <div className="section-head flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className="text-xs text-[#14a3a2]">ریلز</span>
-          <h2 className="mt-1 text-2xl font-extrabold text-white">جدیدترین ریلزها</h2>
-        </div>
+        <h2 className="text-xl font-extrabold text-white sm:text-2xl">تازه‌ترین ریلزها</h2>
         <Link href="/reels/list" className="shrink-0 text-sm text-[#14a3a2] hover:underline">
-          همه ریلزها
+          همهٔ ریلزها
         </Link>
       </div>
 
@@ -87,7 +84,6 @@ export default function ReelShelf() {
           ))}
         </CarouselRow>
       )}
-      <p className="mt-1 text-xs text-white/40">برای دیدن ریلزهای قدیمی‌تر بکشید ←</p>
     </section>
   );
 }

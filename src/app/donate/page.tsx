@@ -53,7 +53,7 @@ export default function DonatePage() {
 
       {/* شفافیت */}
       <div data-motion="lift" className="gold-frame mt-8 rounded-3xl bg-[#1a1a1a] p-8">
-        <h2 className="page-section-title"><FadakIcon name="sparkles" size={19} />کمک شما کجا مصرف می‌شود؟</h2>
+        <h2 className="page-section-title"><FadakIcon name="handHeart" size={19} />کمک شما کجا مصرف می‌شود؟</h2>
         <ul className="mt-4 space-y-2 text-sm leading-7 text-white/70/80">
           <li>• برگزاری مراسم‌های روضه هفتگی و مناسبت‌های مذهبی</li>
           <li>• تهیه و نگهداری تجهیزات صوتی و تصویری</li>

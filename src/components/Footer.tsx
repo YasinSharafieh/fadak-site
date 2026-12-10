@@ -46,7 +46,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="footer-heading"><span><FadakIcon name="sparkles" size={17} /></span>دسترسی سریع</h3>
+            <h3 className="footer-heading"><span><FadakIcon name="archive" size={17} /></span>دسترسی سریع</h3>
             <ul className="footer-link-grid mt-3">
               {quickLinks.map((item) => (
                 <li key={item.href}>

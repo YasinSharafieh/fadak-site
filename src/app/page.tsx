@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -10,11 +11,9 @@ import SectionSkeleton from "@/components/SectionSkeleton";
 import EngageBar from "@/components/EngageBar";
 import CeremonyCard from "@/components/CeremonyCard";
 import HeroSlides from "@/components/HeroSlides";
-import ThemeImage from "@/components/ThemeImage";
 import ReelRail from "@/components/ReelRail";
 import ReelShelf from "@/components/ReelShelf";
-import LeadershipFeature from "@/components/LeadershipFeature";
-import FadakIcon, { type FadakIconName } from "@/components/FadakIcon";
+import FadakIcon from "@/components/FadakIcon";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import { artistFromTitle, comparePersianDates, formatViews, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
 import { useTehranNow } from "@/lib/useTehranNow";
@@ -51,38 +50,27 @@ const collectionStyle: Record<string, { mark: string; from: string; to: string }
   occasions: { mark: "من", from: "#1a1a1a", to: "#3a3214" },
 };
 
-const discoveryLinks: { href: string; label: string; description: string; icon: FadakIconName }[] = [
-  { href: "/archive", label: "آرشیو مراسم", description: "مجلس‌ها و آلبوم‌های هر شب", icon: "archive" },
-  { href: "/audio", label: "کتابخانه صوتی", description: "صوت‌های ثبت‌شده در آرشیو", icon: "headphones" },
-  { href: "/videos", label: "نماهنگ‌ها", description: "ویدیوها و آثار تصویری", icon: "video" },
-  { href: "/poems", label: "متن شعر", description: "شعرهای همراه هر مراسم", icon: "poem" },
-  { href: "/gallery", label: "گالری تصاویر", description: "عکس‌های ثبت‌شده از مراسم‌ها", icon: "gallery" },
-  { href: "/live", label: "پخش زنده", description: "ورود به صفحهٔ پخش زنده", icon: "live" },
-];
+const discoveryLinks = [
+  { href: "/archive", label: "آرشیو مراسم", icon: "archive" },
+  { href: "/audio", label: "کتابخانه صوتی", icon: "headphones" },
+  { href: "/videos", label: "نماهنگ‌ها", icon: "video" },
+  { href: "/poems", label: "متن شعر", icon: "poem" },
+  { href: "/gallery", label: "گالری تصاویر", icon: "gallery" },
+  { href: "/live", label: "پخش زنده", icon: "live" },
+] as const;
 
 function HomeSectionHeading({
-  icon,
-  eyebrow,
   title,
-  description,
   href,
   linkLabel,
 }: {
-  icon: FadakIconName;
-  eyebrow: string;
   title: string;
-  description?: string;
   href?: string;
   linkLabel?: string;
 }) {
   return (
     <div className="home-section-heading">
-      <span className="home-section-icon"><FadakIcon name={icon} size={21} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="home-section-eyebrow">{eyebrow}</p>
-        <h2 className="home-section-title">{title}</h2>
-        {description && <p className="home-section-description">{description}</p>}
-      </div>
+      <h2 className="home-section-title">{title}</h2>
       {href && linkLabel && (
         <Link href={href} className="section-more-link">
           {linkLabel}<FadakIcon name="arrowLeft" size={15} />
@@ -170,34 +158,28 @@ export default function Home() {
 
       <section data-motion="fade" className="home-hero">
         <div className="islamic-pattern-dark home-hero-pattern" />
-        <div className="home-hero-glow home-hero-glow-a" />
-        <div className="home-hero-glow home-hero-glow-b" />
         <div className="home-hero-inner mx-auto grid max-w-7xl items-center gap-7 px-4 py-8 md:gap-10 md:py-12 lg:grid-cols-[0.88fr_1.12fr]">
           <div className="home-hero-copy keep-contrast text-center text-white md:text-right">
-            <div className="home-brand-row mb-5 flex flex-wrap items-center justify-center gap-3 md:justify-start">
-              <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا" className="h-12 w-auto object-contain sm:h-14" />
-              <ThemeImage darkSrc="/brand/taheri-mark.png" lightSrc="/brand/taheri-mark-ink.png" alt="حسین طاهری" className="h-12 w-auto object-contain sm:h-14" />
-              <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-11 w-auto max-w-[7.5rem] object-contain sm:h-14 sm:max-w-[11rem]" />
+            <div className="home-leadership-banner">
+              <Image
+                src="/brand/leadership/leadership-banner.webp"
+                alt="تصویر ترکیبی امام خمینی، آیت‌الله سیدعلی خامنه‌ای و آیت‌الله سیدمجتبی خامنه‌ای"
+                fill
+                priority
+                sizes="(max-width: 767px) 92vw, (max-width: 1279px) 44vw, 520px"
+                className="object-cover"
+              />
             </div>
-            <span className="home-hero-kicker"><FadakIcon name="sparkles" size={15} /> پایگاه حفظ و نشر آثار</span>
-            <h1 className="home-hero-title">فدک؛ خانهٔ روایت‌های ماندگار</h1>
-            <p className="home-hero-description">
-              مراسم‌ها، صوت‌ها، نماهنگ‌ها و شعرها؛ آرشیوی زنده برای همراهی با آثار هیئت فدائیان حضرت زهرا (س).
-            </p>
-            <div className="home-hero-proof-row" aria-label="بخش‌های پایگاه فدک">
-              <span><FadakIcon name="calendar" size={15} /> مراسم و آرشیو</span>
-              <span><FadakIcon name="audio" size={15} /> صوت و تصویر</span>
-              <span><FadakIcon name="poem" size={15} /> متن شعر</span>
-            </div>
-            <div className="home-hero-actions mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
+            <h1 className="home-hero-title">آرشیو آثار کربلایی حسین طاهری</h1>
+            <div className="home-hero-actions mt-5 flex flex-wrap justify-center gap-3 md:justify-start">
               <Link href="/events" className="btn-green home-primary-action inline-flex items-center justify-center gap-2 rounded-full px-6 py-3">
-                <FadakIcon name="calendar" size={18} />مراسم آینده
+                <FadakIcon name="calendar" size={18} />مراسم پیش‌رو
               </Link>
               <Link href="/archive" className="home-secondary-action inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-white">
-                <FadakIcon name="archive" size={18} />ورود به آرشیو
+                <FadakIcon name="archive" size={18} />آرشیو مراسم‌ها
               </Link>
               <Link href="/reels" className="home-tertiary-action inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-white/90">
-                <FadakIcon name="reels" size={18} />دیدن ریلزها
+                <FadakIcon name="reels" size={18} />ریلزها
               </Link>
             </div>
           </div>
@@ -216,16 +198,12 @@ export default function Home() {
         </div>
       </section>
 
-      <section data-motion="rise" className="home-leaders-wrap mx-auto max-w-7xl px-4 pt-4" aria-label="رهبران انقلاب اسلامی">
-        <LeadershipFeature />
-      </section>
-
       <section data-motion="rise" className="home-discovery-strip mx-auto max-w-7xl px-4 py-6 md:py-8" aria-label="دسترسی سریع">
         <div className="home-discovery-grid" data-motion-stagger="media">
           {discoveryLinks.map((item, index) => (
             <Link key={item.href} href={item.href} className={`home-discovery-card home-discovery-card-${index + 1}`}>
               <span className="home-discovery-icon"><FadakIcon name={item.icon} size={21} /></span>
-              <span className="home-discovery-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
+              <span className="home-discovery-copy"><strong>{item.label}</strong></span>
               <FadakIcon name="arrowLeft" size={16} className="home-discovery-arrow" />
             </Link>
           ))}
@@ -235,14 +213,7 @@ export default function Home() {
       <ReelShelf />
 
       <section data-motion="rise" className="home-section mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <HomeSectionHeading
-          icon="calendar"
-          eyebrow="از آرشیو فدک"
-          title="آخرین مراسم‌ها"
-          description="مجلس‌های ثبت‌شده را ببینید و هر مراسم را در صفحهٔ اختصاصی‌اش دنبال کنید."
-          href="/archive"
-          linkLabel="آرشیو کامل"
-        />
+        <HomeSectionHeading title="آخرین مراسم‌ها" href="/archive" linkLabel="آرشیو کامل" />
         <CarouselRow className="mt-5 gap-4">
           {loading ? (
             <SectionSkeleton kind="ceremony-row" />
@@ -257,19 +228,11 @@ export default function Home() {
             />
           ))}
         </CarouselRow>
-        <p className="carousel-hint mt-2">برای مرور مراسم‌های دیگر بکشید <FadakIcon name="arrowLeft" size={14} /></p>
       </section>
 
       <section data-motion="media" className="home-media-band py-8 md:py-10">
         <div className="mx-auto max-w-7xl px-4">
-          <HomeSectionHeading
-            icon="video"
-            eyebrow="تازه در آرشیو"
-            title="جدیدترین نماهنگ‌ها"
-            description="تازه‌ترین نماهنگ‌های ثبت‌شده در کتابخانهٔ تصویری فدک."
-            href="/videos"
-            linkLabel="همه نماهنگ‌ها"
-          />
+          <HomeSectionHeading title="جدیدترین نماهنگ‌ها" href="/videos" linkLabel="همهٔ نماهنگ‌ها" />
           <CarouselRow containerClassName="home-video-carousel-shell" className="home-video-carousel mt-4 gap-4">
             {loading ? <SectionSkeleton kind="video-row" /> : namahang.map((video) => (
               <HomeVideoCard key={video.id} video={video} badge="نماهنگ تازه" detail={artistFromTitle(video.title)} />
@@ -279,14 +242,7 @@ export default function Home() {
       </section>
 
       <section data-motion="media" className="home-section mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <HomeSectionHeading
-          icon="sparkles"
-          eyebrow="انتخاب‌شده برای شما"
-          title="محبوب‌ترین ویدئوها"
-          description="نماهنگ‌های برگزیدهٔ کانال فدک در آپارات، جدا از تازه‌ها."
-          href="/videos"
-          linkLabel="مرور کتابخانه"
-        />
+        <HomeSectionHeading title="محبوب‌ترین ویدئوها" href="/videos" linkLabel="همهٔ ویدئوها" />
         <CarouselRow containerClassName="home-video-carousel-shell" className="home-video-carousel mt-4 gap-4">
           {loading ? <SectionSkeleton kind="video-row" /> : popular.map((video) => (
             <HomeVideoCard key={video.id} video={video} badge={formatViews(popularViews[video.aparat_id] || 0)} detail={artistFromTitle(video.title)} />
@@ -297,14 +253,7 @@ export default function Home() {
       <section data-motion="slide" className="home-library-band py-8 md:py-10">
         <div className="mx-auto grid max-w-7xl gap-5 px-4 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="home-panel home-collections-panel">
-            <HomeSectionHeading
-              icon="collection"
-              eyebrow="مجموعه‌های موضوعی"
-              title="آرشیو را بر اساس مناسبت ببینید"
-              description="مجموعه‌ها برای پیدا کردن سریع‌تر مراسم‌های هر مناسبت کنار هم قرار گرفته‌اند."
-              href="/collections"
-              linkLabel="همه مجموعه‌ها"
-            />
+            <HomeSectionHeading title="مجموعه‌ها" href="/collections" linkLabel="همهٔ مجموعه‌ها" />
             <CarouselRow className="mt-5 gap-3">
               {collections.map((collection) => {
                 const style = collectionStyle[collection.slug] || collectionStyle.occasions;
@@ -325,18 +274,10 @@ export default function Home() {
                 );
               })}
             </CarouselRow>
-            <p className="carousel-hint mt-2">برای دیدن مجموعه‌های بیشتر بکشید <FadakIcon name="arrowLeft" size={14} /></p>
           </div>
 
           <div className="home-panel home-location-panel">
-            <HomeSectionHeading
-              icon="mosque"
-              eyebrow="حضور در مراسم"
-              title="حسینیه سیدالشهدا (ع)"
-              description="نشانی و مسیر دسترسی به محل برگزاری مراسم‌ها."
-              href="/about-heyat"
-              linkLabel="درباره حسینیه"
-            />
+            <HomeSectionHeading title="حسینیه سیدالشهدا (ع)" href="/about-heyat" linkLabel="دربارهٔ حسینیه" />
             <p className="home-location-address"><FadakIcon name="mapPin" size={18} />{fadakAddress}</p>
             <div className="home-map-frame">
               <iframe title="نقشه حسینیه سیدالشهدا" src={fadakMapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
@@ -349,53 +290,35 @@ export default function Home() {
       </section>
 
       <section data-motion="lift" className="home-support-wrap mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <div className="home-support keep-contrast rounded-[2rem] p-6 text-center text-white md:p-10">
-          <span className="home-support-icon"><FadakIcon name="handHeart" size={27} /></span>
-          <p className="mt-4 text-sm text-[#e8c766]">یک قدم برای ساختن یک خانهٔ ماندگار</p>
-          <h2 className="mt-2 text-2xl font-extrabold md:text-3xl">با هم، آیندهٔ حسینیه را بسازیم</h2>
-          <p className="mx-auto mt-3 max-w-2xl leading-7 text-white/80">
-            ساخت حسینیه با همراهی دل‌های مهربان شکل می‌گیرد. چه با کمک در مسیر ساخت‌وساز و چه با اهدای نذورات، سهم شما می‌تواند بخشی از این بنای ماندگار باشد.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/donate" className="btn-gold inline-flex flex-col items-center gap-1 rounded-full px-6 py-3">
-              <span className="inline-flex items-center gap-2"><FadakIcon name="building" size={17} />مشارکت در ساخت</span>
-              <span className="text-xs font-medium opacity-80">همراهی در تکمیل حسینیه</span>
+        <div className="home-support keep-contrast rounded-[1.6rem] p-5 text-center text-white md:p-7">
+          <h2 className="text-xl font-extrabold md:text-2xl">کمک به ساخت حسینیه</h2>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <Link href="/donate" className="btn-gold inline-flex items-center gap-2 rounded-full px-5 py-3">
+              <FadakIcon name="building" size={17} />مشارکت در ساخت
             </Link>
-            <Link href="/donate" className="home-support-secondary inline-flex flex-col items-center gap-1 rounded-full border border-white/30 px-6 py-3 text-white">
-              <span className="inline-flex items-center gap-2 font-bold"><FadakIcon name="heart" size={17} />اهدای نذورات</span>
-              <span className="text-xs text-white/70">نذر و کمک‌های مردمی</span>
+            <Link href="/donate" className="home-support-secondary inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 text-white">
+              <FadakIcon name="heart" size={17} />اهدای نذورات
             </Link>
-          </div>
-          <div className="home-support-points mt-8 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div><FadakIcon name="building" size={19} /><span>این بنا، با همراهی شما ساخته می‌شود</span></div>
-            <div><FadakIcon name="heart" size={19} /><span>مشارکت به اندازهٔ توان شما</span></div>
-            <div><FadakIcon name="sparkles" size={19} /><span>همراهی در یک کار ماندگار</span></div>
-            <div><FadakIcon name="arrowLeft" size={19} /><span>هر همراهی، گامی به سوی تکمیل حسینیه</span></div>
           </div>
         </div>
       </section>
 
       <section data-motion="lift" className="home-community-section mx-auto max-w-7xl px-4 pb-10">
-        <HomeSectionHeading
-          icon="users"
-          eyebrow="همراهی با فدک"
-          title="راه‌های بیشتر برای همراهی"
-          description="از خدمت در مراسم تا آشنایی با رسانه‌ها و فعالیت‌های هیئت."
-        />
+        <HomeSectionHeading title="راه‌های همراهی" />
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           <Link href="/khadam" className="home-action-card">
             <span className="home-action-icon"><FadakIcon name="users" size={21} /></span>
-            <span><strong>خادم فدک شوید</strong><small>همکاری در صوت، تصویر، پذیرایی و کارهای هیئت.</small></span>
+            <span><strong>خادم فدک شوید</strong></span>
             <FadakIcon name="arrowLeft" size={16} className="home-discovery-arrow" />
           </Link>
           <Link href="/about-heyat" className="home-action-card">
             <span className="home-action-icon"><FadakIcon name="mosque" size={21} /></span>
-            <span><strong>با هیئت آشنا شوید</strong><small>معرفی، نشانی و اطلاعات حسینیه.</small></span>
+            <span><strong>با هیئت آشنا شوید</strong></span>
             <FadakIcon name="arrowLeft" size={16} className="home-discovery-arrow" />
           </Link>
           <Link href="/about-taheri" className="home-action-card">
             <span className="home-action-icon"><FadakIcon name="media" size={21} /></span>
-            <span><strong>رسانه‌های حسین طاهری</strong><small>راه‌های رسمی دسترسی به آثار و رسانه‌ها.</small></span>
+            <span><strong>رسانه‌های حسین طاهری</strong></span>
             <FadakIcon name="arrowLeft" size={16} className="home-discovery-arrow" />
           </Link>
         </div>

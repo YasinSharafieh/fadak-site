@@ -19,4 +19,4 @@ mojtaba-khamenei.webp (optimized WebP copy of the source photograph)
   License: Creative Commons Attribution 4.0 International (CC BY 4.0)
   Required attribution: Khamenei.ir
 
-The portraits are displayed with CSS cropping for layout (no generative alteration).
+leadership-banner.webp is a single, non-generative collage composed from the three portraits above. The original source photographs are color-matched and blended into one frame; their attribution remains recorded here.
