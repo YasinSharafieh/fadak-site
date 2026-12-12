@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { openSignup } from "@/lib/account-store";
+import { openEmailSignup } from "@/lib/account-store";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const result = await openSignup(String(body.phone || ""), String(body.code || ""));
+  const result = await openEmailSignup(String(body.email || ""), String(body.code || ""));
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }

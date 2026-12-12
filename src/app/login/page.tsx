@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import ThemeImage from "@/components/ThemeImage";
 import FadakIcon from "@/components/FadakIcon";
 
@@ -15,12 +16,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [signupHref, setSignupHref] = useState("/signup");
+  const router = useRouter();
 
-  useEffect(() => {
+  function openSignup() {
     const next = safeNext();
-    if (next) setSignupHref(`/signup?next=${encodeURIComponent(next)}`);
-  }, []);
+    router.push(next ? `/signup?next=${encodeURIComponent(next)}` : "/signup");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,10 +40,10 @@ export default function LoginPage() {
     }
     const next = safeNext();
     if (data.role === "admin" && !next) {
-      window.location.href = "/admin";
+      router.push("/admin");
       return;
     }
-    window.location.href = next || "/account";
+    router.push(next || "/account");
   }
 
   return (
@@ -84,7 +85,7 @@ export default function LoginPage() {
           </form>
           <p className="mt-5 text-center text-sm text-white/70">
             اکانت ندارید؟{" "}
-            <Link href={signupHref} className="font-bold text-[#c9a227] hover:underline">ثبت نام کنید</Link>
+            <Link href="/signup" onClick={(event) => { event.preventDefault(); openSignup(); }} className="font-bold text-[#c9a227] hover:underline">ثبت نام کنید</Link>
           </p>
         </div>
       </div>

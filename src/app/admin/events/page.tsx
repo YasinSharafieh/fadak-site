@@ -1,21 +1,22 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/admin-supabase";
 import { comparePersianDates } from "@/lib/jalali";
+import { isAdminAuthenticated } from "@/lib/admin-session";
 
 export const instant = false;
 
-export default async function AdminEventsPage() {
-  const cookieStore = await cookies();
-  if (cookieStore.get("fadak_admin")?.value !== "authenticated") {
-    redirect("/admin/login");
-  }
+type AdminEvent = { id: string; title: string; slug?: string; date_fa?: string; status?: string; [key: string]: unknown };
 
-  let events: any[] = [];
-  if (supabase) {
-    const { data } = await supabase.from("events").select("*").order("created_at", { ascending: false });
-    events = [...(data || [])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
+export default async function AdminEventsPage() {
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
+
+  let events: AdminEvent[] = [];
+  const db = getAdminSupabase() || supabase;
+  if (db) {
+    const { data } = await db.from("events").select("*").order("created_at", { ascending: false });
+    events = [...((data || []) as AdminEvent[])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
   }
 
   return (

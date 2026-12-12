@@ -28,47 +28,51 @@ export default function Footer() {
   return (
     <footer data-motion="fade" className="site-footer mt-16 border-t border-white/10 bg-black text-white">
       <div className="mx-auto max-w-7xl px-4 py-10 md:py-12">
-        <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1.1fr_0.9fr]">
-          <div className="footer-brand-column">
-            <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-14 w-auto max-w-full object-contain" />
-            <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا (س)" className="mt-5 h-28 w-auto max-w-[180px] object-contain" />
-            <p className="footer-copy mt-4 max-w-sm text-sm leading-7">
+        <div className="footer-layout grid items-center gap-9 lg:grid-cols-[minmax(0,0.9fr)_minmax(15rem,0.9fr)_minmax(0,1.5fr)] lg:gap-8">
+          <section className="footer-info-card min-w-0">
+            <h3 className="footer-heading"><span><FadakIcon name="mapPin" size={17} /></span>نشانی حسینیه</h3>
+            <p className="footer-copy mt-3 text-sm leading-7">{fadakAddress}</p>
+            <a href={fadakMapUrl} target="_blank" rel="noopener noreferrer" className="footer-map-link mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
+              <FadakIcon name="route" size={17} />مسیریابی
+            </a>
+          </section>
+
+          <div className="footer-brand-column flex min-w-0 flex-col items-center text-center">
+            <div className="flex min-h-24 flex-wrap items-center justify-center gap-4">
+              <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-12 w-auto max-w-[9rem] object-contain sm:h-14" />
+              <ThemeImage darkSrc="/brand/heyat-mark.png" lightSrc="/brand/heyat-mark-ink.png" alt="هیئت فدائیان حضرت زهرا (س)" className="h-20 w-auto max-w-[8rem] object-contain" />
+            </div>
+            <p className="footer-copy mt-3 max-w-sm text-sm leading-7">
               پایگاه حفظ و نشر آثار کربلایی حسین طاهری و هیأت فدائیان حضرت زهرا (س) — آرشیو زنده و مرجع دیجیتال.
             </p>
           </div>
 
-          <div className="footer-info-card">
-            <h3 className="footer-heading"><span><FadakIcon name="mapPin" size={17} /></span>نشانی حسینیه</h3>
-            <p className="footer-copy mt-3 text-sm leading-7">{fadakAddress}</p>
-            <a href={fadakMapUrl} target="_blank" rel="noopener noreferrer" className="footer-map-link mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold">
-              <FadakIcon name="route" size={17} />مسیریابی
-            </a>
-          </div>
+          <div className="footer-links-side grid min-w-0 gap-7 sm:grid-cols-2 sm:gap-5">
+            <section className="min-w-0">
+              <h3 className="footer-heading"><span><FadakIcon name="archive" size={17} /></span>دسترسی سریع</h3>
+              <ul className="footer-link-grid mt-3">
+                {quickLinks.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className="footer-link min-h-10">
+                      <FadakIcon name={item.icon} size={15} />{item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-          <div>
-            <h3 className="footer-heading"><span><FadakIcon name="archive" size={17} /></span>دسترسی سریع</h3>
-            <ul className="footer-link-grid mt-3">
-              {quickLinks.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className="footer-link">
-                    <FadakIcon name={item.icon} size={15} />{item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="footer-heading"><span><FadakIcon name="globe" size={17} /></span>پیوندهای مرتبط</h3>
-            <ul className="mt-3 space-y-1.5 text-sm">
-              {partnerLinks.map((item) => (
-                <li key={item.href}>
-                  <a href={item.href} target="_blank" rel="noopener noreferrer" className="footer-partner-link">
-                    <span>{item.label}</span><FadakIcon name="external" size={13} />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <section className="min-w-0">
+              <h3 className="footer-heading"><span><FadakIcon name="globe" size={17} /></span>پیوندهای مرتبط</h3>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {partnerLinks.map((item) => (
+                  <li key={item.href}>
+                    <a href={item.href} target="_blank" rel="noopener noreferrer" className="footer-partner-link min-h-10">
+                      <span>{item.label}</span><FadakIcon name="external" size={13} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         </div>
 

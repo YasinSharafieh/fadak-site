@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import EngageBar from "@/components/EngageBar";
 import { toPersianDigits } from "@/lib/jalali";
@@ -59,17 +59,13 @@ function isLeavingLink(anchor: HTMLAnchorElement) {
   return url.pathname !== window.location.pathname || url.search !== window.location.search;
 }
 
-export default function AudioPlayer({
-  title,
-  src,
-  id,
-  href = "/audio",
-}: {
-  title: string;
-  src: string;
-  id?: string;
-  href?: string;
-}) {
+type AudioPlayerProps = { title: string; src: string; id?: string; href?: string };
+
+export default function AudioPlayer(props: AudioPlayerProps) {
+  return <AudioPlayerInstance key={props.src} {...props} />;
+}
+
+function AudioPlayerInstance({ title, src, id, href = "/audio" }: AudioPlayerProps) {
   const pathname = usePathname();
   const reactId = useId();
   const owner = id || reactId;
@@ -142,7 +138,9 @@ export default function AudioPlayer({
     }
   }
 
-  haltRef.current = halt;
+  useLayoutEffect(() => {
+    haltRef.current = halt;
+  });
 
   function seekTo(time: number) {
     const el = audioRef.current;
@@ -163,8 +161,10 @@ export default function AudioPlayer({
     seekTo((el?.currentTime || currentTime) + delta);
   }
 
-  skipRef.current = skip;
-  seekToRef.current = seekTo;
+  useLayoutEffect(() => {
+    skipRef.current = skip;
+    seekToRef.current = seekTo;
+  });
 
   function claim() {
     window.dispatchEvent(new CustomEvent(CLAIM, { detail: owner }));
@@ -221,15 +221,6 @@ export default function AudioPlayer({
     const el = audioRef.current;
     if (el) el.playbackRate = speed;
   }, [speed]);
-
-  useEffect(() => {
-    setPlaying(false);
-    setFailed(false);
-    setDuration(0);
-    setCurrentTime(0);
-    setBuffered(0);
-    setBuffering(false);
-  }, [src]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

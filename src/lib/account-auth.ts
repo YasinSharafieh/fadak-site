@@ -1,4 +1,6 @@
+import "server-only";
 import { createHash } from "node:crypto";
+import { accountEmailByUsername } from "@/lib/account-store";
 import type { AccountUser } from "@/lib/account-store";
 import type { EngageBox, SavedItem } from "@/lib/engage-box";
 
@@ -96,9 +98,10 @@ function accountFromAuth(raw: AuthUser | undefined, fallbackUsername = ""): Clou
   const meta = raw?.user_metadata || {};
   const emailName = String(raw?.email || "").split("@")[0] || "";
   const username = normalizeUsername(String(meta.username || fallbackUsername || emailName)) || fallbackUsername || emailName;
-  const role = username === "yasin" || raw?.app_metadata?.role === "admin" ? "admin" : "user";
+  const role = raw?.app_metadata?.role === "admin" ? "admin" : "user";
   return {
     id: String(raw?.id || ""),
+    email: typeof raw?.email === "string" && !raw.email.endsWith("@users.fadak.invalid") ? raw.email : "",
     phone: typeof meta.phone === "string" ? meta.phone : "",
     name: typeof meta.name === "string" ? meta.name : "",
     family: typeof meta.family === "string" ? meta.family : "",
@@ -140,7 +143,8 @@ async function passwordGrant(email: string, password: string, fallbackUsername =
 export async function signInUsername(rawUsername: string, password: string) {
   const username = normalizeUsername(rawUsername);
   if (!username || !password || username === "counts") return null;
-  return passwordGrant(authEmailForUsername(username), password, username);
+  const accountEmail = await accountEmailByUsername(username);
+  return passwordGrant(accountEmail || authEmailForUsername(username), password, username);
 }
 
 async function refreshGrant(refreshToken: string) {

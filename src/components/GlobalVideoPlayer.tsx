@@ -17,17 +17,17 @@ import FadakIcon from "@/components/FadakIcon";
  * بدون رفرش و بدون از اول شروع شدن ادامه می‌یابد.
  */
 export default function GlobalVideoPlayer() {
+  const { current } = useVideoPlayer();
+  return <GlobalVideoPlayerView key={current?.aparatId || "no-video"} />;
+}
+
+function GlobalVideoPlayerView() {
   const { current, minimized, expand, minimize, close, fullSlotRef } = useVideoPlayer();
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // ریست وضعیت لود با تغییر ویدیو
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [current?.aparatId]);
 
   // همگام‌سازی موقعیت با slot در حالت کامل — با اسکرول و ری‌سایز همراهش حرکت می‌کند
   useEffect(() => {

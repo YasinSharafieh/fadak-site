@@ -32,7 +32,7 @@ export async function GET() {
   if (!identity || !identityFresh(identity)) return NextResponse.json({ ok: false }, { status: 401 });
   return NextResponse.json({
     ok: true,
-    user: { id: "", phone: "", name: "", family: "", city: "", username: identity.username, role: identity.role },
+    user: { id: "", email: "", phone: "", name: "", family: "", city: "", username: identity.username, role: identity.role },
     items: decodeBox(jar.get(BOX_COOKIE)?.value).saves,
   });
 }

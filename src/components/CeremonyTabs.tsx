@@ -5,20 +5,14 @@ import AudioPlayer from "./AudioPlayer";
 import VideoPlayer from "./VideoPlayer";
 import EngageBar from "./EngageBar";
 import FadakIcon, { type FadakIconName } from "./FadakIcon";
+import { storedVideoUrl } from "@/lib/media-url";
 
 type Props = {
   photos: { id: string; url: string; caption?: string }[];
   audios: { id: string; title: string; file_url: string }[];
-  videos: { id: string; title: string; aparat_id: string; thumbnail?: string; duration?: string }[];
+  videos: { id: string; title: string; aparat_id: string; thumbnail?: string; duration?: string; video_url?: string }[];
   ceremonyHref?: string;
 };
-
-function fileVideoUrl(aparatId: string) {
-  if (!aparatId.startsWith("file-")) return "";
-  const id = aparatId.slice("file-".length);
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  return `${base}/storage/v1/object/public/videos/ceremony/${id}.mp4`;
-}
 
 export default function CeremonyTabs({ photos, audios, videos, ceremonyHref = "/audio" }: Props) {
   const [tab, setTab] = useState<"photos" | "audios" | "videos">("photos");
@@ -78,9 +72,9 @@ export default function CeremonyTabs({ photos, audios, videos, ceremonyHref = "/
               {videos.map((v) => (
                 <div key={v.id} className="overflow-hidden rounded-3xl bg-[#1a1a1a] shadow">
                   <div className="relative aspect-video w-full bg-black">
-                    {playingId === v.id && v.aparat_id?.startsWith("file-") ? (
+                    {playingId === v.id && (v.video_url || v.aparat_id?.startsWith("file-")) ? (
                       <video
-                        src={fileVideoUrl(v.aparat_id)}
+                        src={v.video_url || storedVideoUrl(v.aparat_id)}
                         poster={v.thumbnail || undefined}
                         controls
                         playsInline

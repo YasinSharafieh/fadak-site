@@ -14,11 +14,15 @@ export default function CityField({ id, value, onChange, className }: Props) {
   const listId = useId();
   const box = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(value);
+  const [previousValue, setPreviousValue] = useState(value);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const matches = open ? (query.trim() ? searchCities(query, 50) : iranCities) : [];
 
-  useEffect(() => setQuery(value), [value]);
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    setQuery(value);
+  }
 
   useEffect(() => {
     function close(event: MouseEvent) {

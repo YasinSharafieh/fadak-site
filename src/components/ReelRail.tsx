@@ -139,7 +139,7 @@ export default function ReelRail() {
                     <span className="reel-orbit-disc">
                       <span className="reel-orbit-ring" aria-hidden="true" />
                       <span className="reel-orbit-face">
-                        {reel.cover_url ? <img src={reel.cover_url} alt="" loading={index > 3 ? "lazy" : "eager"} /> : <span className="reel-orbit-empty" />}
+                        {reel.cover_url ? <img src={reel.cover_url} alt="" loading={index === 0 ? "eager" : "lazy"} /> : <span className="reel-orbit-empty" />}
                         <span className="reel-orbit-play" aria-hidden="true"><FadakIcon name="play" size={12} /></span>
                       </span>
                     </span>

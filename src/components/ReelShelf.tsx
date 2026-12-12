@@ -58,7 +58,7 @@ export default function ReelShelf() {
               <Link href={`/reels#${reel.id}`} className="block">
                 <div className="relative aspect-[9/16] overflow-hidden bg-black">
                   {reel.cover_url ? (
-                    <img src={reel.cover_url} alt="" className="h-full w-full object-cover transition duration-500 hover:scale-105" />
+                    <img src={reel.cover_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 hover:scale-105" />
                   ) : (
                     <span className="absolute inset-0 bg-gradient-to-b from-[#0b3d2e] to-black" />
                   )}

@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { listAccounts } from "@/lib/account-store";
+import { isAdminAuthenticated } from "@/lib/admin-session";
 import { displayIranMobile } from "@/lib/phone";
 
 export const instant = false;
 
 export default async function AdminUsersPage() {
-  const cookieStore = await cookies();
-  if (cookieStore.get("fadak_admin")?.value !== "authenticated") redirect("/admin/login");
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
   const users = await listAccounts();
 
   return (
@@ -21,6 +20,7 @@ export default async function AdminUsersPage() {
             <tr>
               <th className="px-4 py-3 text-right">نام کاربری</th>
               <th className="px-4 py-3 text-right">نام</th>
+              <th className="px-4 py-3 text-right">ایمیل</th>
               <th className="px-4 py-3 text-right">موبایل</th>
               <th className="px-4 py-3 text-right">شهر</th>
               <th className="px-4 py-3 text-right">لایک</th>
@@ -29,12 +29,13 @@ export default async function AdminUsersPage() {
           </thead>
           <tbody>
             {users.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-white/50">هنوز کاربری ثبت‌نام نکرده.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-white/50">هنوز کاربری ثبت‌نام نکرده.</td></tr>
             )}
             {users.map((user) => (
               <tr key={user.id} className="border-t border-white/10">
                 <td className="px-4 py-3">{user.username || "—"}</td>
                 <td className="px-4 py-3">{user.name || "—"}</td>
+                <td className="px-4 py-3 text-xs" dir="ltr">{user.email || "—"}</td>
                 <td className="px-4 py-3" dir="ltr">{user.phone ? displayIranMobile(user.phone) : "—"}</td>
                 <td className="px-4 py-3">{user.city || "—"}</td>
                 <td className="px-4 py-3">{user.likes}</td>

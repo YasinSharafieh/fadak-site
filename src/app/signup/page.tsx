@@ -11,8 +11,8 @@ function safeNext() {
 }
 
 export default function SignupPage() {
-  const [step, setStep] = useState<"phone" | "code" | "account">("phone");
-  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState<"email" | "code" | "account">("email");
+  const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [ticket, setTicket] = useState("");
   const [name, setName] = useState("");
@@ -27,37 +27,47 @@ export default function SignupPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch("/api/auth/send-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!data.ok) {
-      setError(data.error || "ارسال کد انجام نشد.");
-      return;
+    try {
+      const res = await fetch("/api/auth/send-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error || "ارسال کد انجام نشد.");
+        return;
+      }
+      setStep("code");
+    } catch {
+      setError("ارتباط برقرار نشد. کمی بعد دوباره تلاش کنید.");
+    } finally {
+      setLoading(false);
     }
-    setStep("code");
   }
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch("/api/auth/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, code }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!data.ok) {
-      setError(data.error || "کد تایید اشتباه است.");
-      return;
+    try {
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error || "کد تایید معتبر نیست.");
+        return;
+      }
+      setTicket(data.ticket || "");
+      setStep("account");
+    } catch {
+      setError("ارتباط برقرار نشد. کمی بعد دوباره تلاش کنید.");
+    } finally {
+      setLoading(false);
     }
-    setTicket(data.ticket || "");
-    setStep("account");
   }
 
   async function register(e: React.FormEvent) {
@@ -68,18 +78,23 @@ export default function SignupPage() {
     }
     setLoading(true);
     setError("");
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticket, name, family, username, password }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!data.ok) {
-      setError(data.error || "ثبت نام انجام نشد.");
-      return;
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket, name, family, username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error || "ثبت‌نام انجام نشد.");
+        return;
+      }
+      window.location.href = safeNext() || "/account";
+    } catch {
+      setError("ارتباط برقرار نشد. کمی بعد دوباره تلاش کنید.");
+    } finally {
+      setLoading(false);
     }
-    window.location.href = safeNext() || "/account";
   }
 
   return (
@@ -95,39 +110,43 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {step === "phone" && (
+          {step === "email" && (
             <form onSubmit={sendCode} className="mt-6 space-y-4">
-              <label className="block text-sm font-bold text-white" htmlFor="phone">شماره موبایل</label>
+              <label className="block text-sm font-bold text-white" htmlFor="email">نشانی ایمیل</label>
               <input
-                id="phone"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-center text-lg tracking-wider text-white"
+                id="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                dir="ltr"
+                className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-center text-base text-white"
                 required
               />
-              {error && <p className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
-              <button disabled={loading} className="btn-green w-full rounded-full py-3">{loading ? "در حال ارسال..." : "دریافت کد تایید"}</button>
+              <p className="text-xs leading-6 text-white/55">ارسال کد در حالت آزمایشی از طریق Supabase انجام می‌شود؛ ثبت‌نام عمومی تا تنظیم سرویس ایمیل و فعال‌سازی این محیط باز نخواهد شد.</p>
+              {error && <p role="alert" className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
+              <button disabled={loading} className="btn-green w-full rounded-full py-3 disabled:opacity-60">{loading ? "در حال ارسال..." : "دریافت کد ایمیل"}</button>
             </form>
           )}
 
           {step === "code" && (
             <form onSubmit={verify} className="mt-6 space-y-4">
-              <label className="block text-sm font-bold text-white" htmlFor="code">کد تایید</label>
+              <p className="text-center text-sm leading-6 text-white/70" dir="ltr">{email}</p>
+              <label className="block text-sm font-bold text-white" htmlFor="code">کد تایید ایمیل</label>
               <input
                 id="code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
                 className="w-full rounded-2xl border border-[#c9a227]/40 bg-black/40 px-4 py-3 text-center text-2xl tracking-[0.4em] text-white"
                 required
               />
-              {error && <p className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
-              <button disabled={loading} className="btn-gold w-full rounded-full py-3">{loading ? "در حال بررسی..." : "تایید"}</button>
-              <button type="button" onClick={() => { setStep("phone"); setError(""); }} className="w-full text-sm text-[#14a3a2]">ویرایش شماره</button>
+              {error && <p role="alert" className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
+              <button disabled={loading} className="btn-gold w-full rounded-full py-3 disabled:opacity-60">{loading ? "در حال بررسی..." : "تایید کد"}</button>
+              <button type="button" onClick={() => { setStep("email"); setError(""); setCode(""); }} className="w-full py-1 text-sm text-[#14a3a2]">ویرایش ایمیل</button>
             </form>
           )}
 
@@ -166,6 +185,7 @@ export default function SignupPage() {
                 id="password"
                 type="password"
                 autoComplete="new-password"
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-white"
@@ -176,13 +196,14 @@ export default function SignupPage() {
                 id="again"
                 type="password"
                 autoComplete="new-password"
+                minLength={8}
                 value={again}
                 onChange={(e) => setAgain(e.target.value)}
                 className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-white"
                 required
               />
-              {error && <p className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
-              <button disabled={loading} className="btn-green w-full rounded-full py-3">{loading ? "در حال ساخت..." : "ثبت نام"}</button>
+              {error && <p role="alert" className="rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">{error}</p>}
+              <button disabled={loading} className="btn-green w-full rounded-full py-3 disabled:opacity-60">{loading ? "در حال ساخت..." : "ثبت‌نام"}</button>
             </form>
           )}
 

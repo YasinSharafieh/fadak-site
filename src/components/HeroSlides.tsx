@@ -36,10 +36,6 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    setIndex(0);
-  }, [count]);
-
-  useEffect(() => {
     if (paused || count < 2) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
@@ -47,7 +43,8 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
     return () => window.clearInterval(timer);
   }, [paused, count]);
 
-  const go = (dir: 1 | -1) => setIndex((current) => (current + dir + count) % count);
+  const activeIndex = index % count;
+  const go = (dir: 1 | -1) => setIndex((current) => ((current % count) + dir + count) % count);
 
   return (
     <div
@@ -58,7 +55,7 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
     >
       <div
         className="hero-slides-track flex transition-transform duration-700 ease-out"
-        style={{ transform: `translateX(-${index * 100}%)` }}
+        style={{ transform: `translateX(-${activeIndex * 100}%)` }}
       >
         <article dir="rtl" className="hero-announcement-slide keep-contrast relative min-h-[340px] w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0b3d2e] via-[#0e7c7b] to-[#08261f] p-4 text-white sm:min-h-[380px] sm:p-6">
           <div className="islamic-pattern-dark pointer-events-none absolute inset-0 opacity-35" />
@@ -135,7 +132,7 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
                 type="button"
                 aria-label={`اسلاید ${i + 1}`}
                 onClick={() => setIndex(i)}
-                className={`keep-contrast h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-[#c9a227]" : "w-1.5 bg-white/50"}`}
+                className={`keep-contrast h-1.5 rounded-full transition-all ${i === activeIndex ? "w-6 bg-[#c9a227]" : "w-1.5 bg-white/50"}`}
               />
             ))}
           </div>

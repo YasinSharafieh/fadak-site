@@ -1,25 +1,25 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/admin-supabase";
+import { isAdminAuthenticated } from "@/lib/admin-session";
 
 export const instant = false;
 
 export default async function AdminDashboard() {
-  const cookieStore = await cookies();
-  if (cookieStore.get("fadak_admin")?.value !== "authenticated") {
-    redirect("/admin/login");
-  }
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
 
-  let stats = { events: 0, audios: 0, photos: 0, videos: 0, poems: 0, khadam: 0 };
-  if (supabase) {
-    const [ev, au, ph, vi, po, kh] = await Promise.all([
-      supabase.from("events").select("id", { count: "exact", head: true }),
-      supabase.from("audios").select("id", { count: "exact", head: true }),
-      supabase.from("photos").select("id", { count: "exact", head: true }),
-      supabase.from("videos").select("id", { count: "exact", head: true }),
-      supabase.from("poems").select("id", { count: "exact", head: true }),
-      supabase.from("khadam_requests").select("id", { count: "exact", head: true }),
+  let stats = { events: 0, audios: 0, photos: 0, videos: 0, poems: 0, reels: 0, khadam: 0 };
+  const db = getAdminSupabase() || supabase;
+  if (db) {
+    const [ev, au, ph, vi, po, re, kh] = await Promise.all([
+      db.from("events").select("id", { count: "exact", head: true }),
+      db.from("audios").select("id", { count: "exact", head: true }),
+      db.from("photos").select("id", { count: "exact", head: true }),
+      db.from("videos").select("id", { count: "exact", head: true }),
+      db.from("poems").select("id", { count: "exact", head: true }),
+      db.from("reels").select("id", { count: "exact", head: true }),
+      db.from("khadam_requests").select("id", { count: "exact", head: true }),
     ]);
     stats = {
       events: ev.count || 0,
@@ -27,16 +27,18 @@ export default async function AdminDashboard() {
       photos: ph.count || 0,
       videos: vi.count || 0,
       poems: po.count || 0,
+      reels: re.count || 0,
       khadam: kh.count || 0,
     };
   }
 
   const cards = [
     { label: "مراسم‌ها", value: stats.events, icon: "🕌", href: "/admin/events" },
-    { label: "صوت‌ها", value: stats.audios, icon: "🎵", href: "/admin/upload" },
-    { label: "عکس‌ها", value: stats.photos, icon: "📷", href: "/archive" },
-    { label: "ویدیوها", value: stats.videos, icon: "🎬", href: "/videos" },
-    { label: "اشعار", value: stats.poems, icon: "📜", href: "/poems" },
+    { label: "صوت‌ها", value: stats.audios, icon: "🎵", href: "/admin/content?kind=audios" },
+    { label: "عکس‌ها", value: stats.photos, icon: "📷", href: "/admin/content?kind=photos" },
+    { label: "ویدیوها", value: stats.videos, icon: "🎬", href: "/admin/content?kind=videos" },
+    { label: "اشعار", value: stats.poems, icon: "📜", href: "/admin/content?kind=poems" },
+    { label: "ریلزها", value: stats.reels, icon: "📱", href: "/admin/content?kind=reels" },
     { label: "درخواست خادم", value: stats.khadam, icon: "🤝", href: "/admin/khadam" },
     { label: "کاربران", value: "حساب‌ها", icon: "👤", href: "/admin/users" },
   ];
@@ -49,8 +51,8 @@ export default async function AdminDashboard() {
           <form action="/api/admin/logout" method="post">
             <button className="rounded-full border border-white/20 px-4 py-3 text-sm">خروج</button>
           </form>
-          <Link href="/admin/upload" className="btn-gold rounded-full px-6 py-3">
-            + آپلود صوت
+          <Link href="/admin/content" className="btn-gold rounded-full px-6 py-3">
+            مدیریت محتوا و رسانه
           </Link>
         </div>
       </div>
@@ -67,7 +69,12 @@ export default async function AdminDashboard() {
         ))}
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <Link href="/admin/content" className="card-hover rounded-2xl bg-[#514323] p-6 text-white">
+          <div className="text-2xl">🗂️</div>
+          <div className="mt-2 text-lg font-extrabold">مدیریت همهٔ محتوا</div>
+          <p className="mt-1 text-sm text-white/70">مراسم، صوت، تصویر، نماهنگ، شعر، ریلز و حدیث روز</p>
+        </Link>
         <Link href="/admin/events" className="card-hover rounded-2xl bg-[#0b3d2e] p-6 text-white">
           <div className="text-2xl">🕌</div>
           <div className="mt-2 text-lg font-extrabold">مدیریت مراسم‌ها</div>

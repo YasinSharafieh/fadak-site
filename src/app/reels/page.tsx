@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { shareLink } from "@/components/ShareButton";
 import { rememberEngage } from "@/components/EngageBar";
@@ -43,6 +43,12 @@ function ratioFromRight(clientX: number, rect: DOMRect) {
   return clamp((rect.right - clientX) / rect.width, 0, 1);
 }
 
+function respectsDataSaver() {
+  if (typeof navigator === "undefined") return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(connection?.saveData || connection?.effectiveType === "slow-2g" || connection?.effectiveType === "2g" || connection?.effectiveType === "3g");
+}
+
 function clock(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
   const total = Math.floor(seconds);
@@ -79,11 +85,13 @@ function paint(stage: HTMLElement) {
 
 export default function ReelsPage() {
   const pathname = usePathname();
+  const router = useRouter();
   const [reels, setReels] = useState<Reel[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [respectDataSaver, setRespectDataSaver] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [engage, setEngage] = useState<Record<string, Engage>>({});
   const [copiedId, setCopiedId] = useState("");
@@ -139,7 +147,10 @@ export default function ReelsPage() {
       }
     });
   }, [collectVideos]);
-  silenceRef.current = silence;
+
+  useLayoutEffect(() => {
+    silenceRef.current = silence;
+  }, [silence]);
 
   useLayoutEffect(() => {
     document.documentElement.classList.add("reels-open");
@@ -180,7 +191,10 @@ export default function ReelsPage() {
       } catch {
         /* نشست در دسترس نیست */
       }
+      const dataSaver = respectsDataSaver();
       setMuted(startMuted);
+      setRespectDataSaver(dataSaver);
+      setPaused(dataSaver);
       setReels(rows);
       countRef.current = rows.length;
       setLoading(false);
@@ -224,7 +238,7 @@ export default function ReelsPage() {
     takeNavStart();
     indexRef.current = 0;
     setIndex(0);
-    setPaused(false);
+    setPaused(respectDataSaver);
     moving.current = true;
     place(0, "auto");
     const stage = stageRef.current;
@@ -235,7 +249,7 @@ export default function ReelsPage() {
     window.setTimeout(() => {
       moving.current = false;
     }, 80);
-  }, [place]);
+  }, [place, respectDataSaver]);
 
   useEffect(() => {
     const onStart = () => {
@@ -297,7 +311,7 @@ export default function ReelsPage() {
     dismissHint();
     indexRef.current = next;
     setIndex(next);
-    setPaused(false);
+    setPaused(respectDataSaver);
     moving.current = true;
     place(next, "smooth");
     window.setTimeout(() => {
@@ -342,10 +356,12 @@ export default function ReelsPage() {
     });
   }
 
-  goRef.current = go;
-  seekRef.current = seekBy;
-  toggleRef.current = togglePlay;
-  muteRef.current = toggleMute;
+  useLayoutEffect(() => {
+    goRef.current = go;
+    seekRef.current = seekBy;
+    toggleRef.current = togglePlay;
+    muteRef.current = toggleMute;
+  });
 
   useEffect(() => {
     const shell = shellRef.current;
@@ -398,7 +414,19 @@ export default function ReelsPage() {
     videoRefs.current.forEach((video, at) => {
       if (!video) return;
       video.muted = muted;
-      if (at !== index || paused) {
+      if (at !== index) {
+        video.pause();
+        if (video.hasAttribute("src")) {
+          video.removeAttribute("src");
+          try {
+            video.load();
+          } catch {
+            /* منبع ریلز غیرفعال آزاد شد */
+          }
+        }
+        return;
+      }
+      if (paused) {
         video.pause();
         return;
       }
@@ -485,7 +513,7 @@ export default function ReelsPage() {
     if (next !== indexRef.current) {
       indexRef.current = next;
       setIndex(next);
-      setPaused(false);
+      setPaused(respectDataSaver);
       dismissHint();
     }
   }
@@ -505,7 +533,7 @@ export default function ReelsPage() {
       }),
     });
     if (res.status === 401) {
-      window.location.href = `/login?next=${encodeURIComponent(`/reels#${id}`)}`;
+      router.push(`/login?next=${encodeURIComponent(`/reels#${id}`)}`);
       return null;
     }
     if (!res.ok) return null;
@@ -516,8 +544,7 @@ export default function ReelsPage() {
     return next;
   }
 
-  function onVideoClick(id: string) {
-    const now = performance.now();
+  function onVideoClick(id: string, now: number) {
     const gap = now - lastTap.current;
     lastTap.current = now;
     const video = videoRefs.current[indexRef.current];
@@ -557,16 +584,16 @@ export default function ReelsPage() {
   return (
     <div ref={shellRef} className="reels-shell relative select-none">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {reels.map((reel, at) =>
-          reel.cover_url ? (
-            <img
-              key={reel.id}
-              src={reel.cover_url}
-              alt=""
-              className={`absolute inset-0 h-full w-full scale-110 object-cover blur-3xl transition-opacity duration-700 ${at === index ? "opacity-50" : "opacity-0"}`}
-            />
-          ) : null
-        )}
+        {active?.cover_url ? (
+          <img
+            key={active.id}
+            src={active.cover_url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full scale-110 object-cover blur-3xl opacity-50"
+          />
+        ) : null}
         <div className="reel-veil absolute inset-0 bg-gradient-to-b from-black/55 via-black/40 to-black/75" />
       </div>
 
@@ -586,15 +613,15 @@ export default function ReelsPage() {
                     ref={(el) => {
                       videoRefs.current[at] = el;
                     }}
-                    src={reel.video_url}
-                    poster={reel.cover_url || undefined}
+                    src={live ? reel.video_url : undefined}
+                    poster={live ? reel.cover_url || undefined : undefined}
                     className="reel-frame h-full w-full bg-black object-cover"
                     data-reel="1"
                     loop
                     muted={muted}
                     playsInline
-                    preload={at === index || at === index + 1 ? "auto" : "metadata"}
-                    onClick={() => onVideoClick(reel.id)}
+                    preload={live ? (respectDataSaver ? "none" : "metadata") : "none"}
+                    onClick={(event) => onVideoClick(reel.id, event.timeStamp)}
                     onWaiting={() => live && setBuffering(true)}
                     onPlaying={() => live && setBuffering(false)}
                     onCanPlay={() => live && setBuffering(false)}

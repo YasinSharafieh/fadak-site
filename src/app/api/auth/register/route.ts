@@ -11,7 +11,6 @@ export async function POST(req: Request) {
     String(body.password || ""),
     String(body.name || ""),
     String(body.family || ""),
-    String(body.city || ""),
   );
   if (!result.ok) return NextResponse.json(result, { status: 400 });
   const cloud = await signInUsername(result.username, String(body.password || ""));

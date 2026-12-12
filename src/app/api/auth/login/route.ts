@@ -9,7 +9,6 @@ import {
   IDENTITY_COOKIE,
   REFRESH_COOKIE,
   SESSION_COOKIE,
-  adminCookieOptions,
   encodeIdentity,
   identityCookieOptions,
   sessionCookieOptions,
@@ -28,13 +27,14 @@ export async function POST(req: Request) {
   if (!result.ok && !cloud) return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
 
   const username = cloud?.user.username || (result.ok ? result.username : "");
-  const role = username === "yasin" || (result.ok && result.role === "admin") || cloud?.user.role === "admin" ? "admin" : "user";
+  // User account login never creates an admin session. Administrators authenticate only at /admin/login.
+  const role = "user" as const;
   const res = NextResponse.json({ ok: true, role, username });
+  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   if (result.ok && result.token) res.cookies.set(SESSION_COOKIE, result.token, sessionCookieOptions());
   if (username) {
     res.cookies.set(IDENTITY_COOKIE, encodeIdentity({ username, role, seen: Date.now() }), identityCookieOptions());
   }
-  if (role === "admin") res.cookies.set(ADMIN_COOKIE, "authenticated", adminCookieOptions());
   if (cloud?.accessToken) res.cookies.set(ACCESS_COOKIE, cloud.accessToken, identityCookieOptions());
   if (cloud?.refreshToken) res.cookies.set(REFRESH_COOKIE, cloud.refreshToken, identityCookieOptions());
 

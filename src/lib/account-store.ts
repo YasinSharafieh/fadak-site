@@ -1,5 +1,7 @@
+import "server-only";
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import { normalizeIranMobile } from "@/lib/phone";
+import { emailSignupEnabled, normalizeEmail, verifyEmailOtp } from "@/lib/email-otp";
 import type { EngageBox } from "@/lib/engage-box";
 
 const BUCKET = "accounts";
@@ -12,6 +14,7 @@ export type AccountRole = "user" | "admin";
 
 export type AccountUser = {
   id: string;
+  email: string;
   phone: string;
   name: string;
   family: string;
@@ -22,6 +25,7 @@ export type AccountUser = {
 
 type Profile = {
   id: string;
+  email?: string;
   phone: string;
   name: string;
   family?: string;
@@ -37,7 +41,7 @@ type Profile = {
 type CountsFile = { version: number; items: Record<string, number> };
 type OtpFile = { hash: string; expires: number; attempts: number; sentAt: number };
 type SessionFile = { userId: string; expires: number };
-type SignupFile = { phone: string; expires: number };
+type SignupFile = { phone?: string; email?: string; authUserId?: string; expires: number };
 type IndexFile = { userId: string; expires?: number };
 
 function serviceKey() {
@@ -152,6 +156,7 @@ function passwordMatches(password: string, stored: string | undefined) {
 function publicUser(profile: Profile): AccountUser {
   return {
     id: profile.id,
+    email: profile.email || "",
     phone: profile.phone || "",
     name: profile.name || "",
     family: profile.family || "",
@@ -164,6 +169,7 @@ function publicUser(profile: Profile): AccountUser {
 function keptProfile(current: Profile | null, patch: Partial<Profile> & { id: string }): Profile {
   return {
     id: patch.id,
+    email: patch.email ?? current?.email ?? "",
     phone: patch.phone ?? current?.phone ?? "",
     name: patch.name ?? current?.name ?? "",
     family: patch.family ?? current?.family ?? "",
@@ -354,13 +360,77 @@ export async function openSignup(rawPhone: string, code: string) {
   return { ok: true as const, ticket };
 }
 
+export async function openEmailSignup(rawEmail: string, code: string) {
+  if (!emailSignupEnabled()) return { ok: false as const, error: "ثبت‌نام ایمیلی هنوز برای این محیط فعال نشده است." };
+  const email = normalizeEmail(rawEmail);
+  if (!email) return { ok: false as const, error: "نشانی ایمیل معتبر نیست." };
+  if (!accountsConfigured()) return { ok: false as const, error: "ثبت‌نام در این محیط به تنظیم امن حساب‌ها نیاز دارد." };
+
+  const verified = await verifyEmailOtp(email, code);
+  if (!verified) return { ok: false as const, error: "کد تایید معتبر نیست یا منقضی شده است." };
+
+  const emailPath = `emails/${sha(email)}.json`;
+  const owner = await readJson<IndexFile>(emailPath);
+  const existingProfile = await readJson<Profile>(`profiles/${verified.userId}.json`);
+  const signupState = String(verified.userMetadata.fadak_signup_state || "");
+  if ((owner?.userId && !isPending(owner)) || existingProfile?.username || existingProfile?.email ||
+      (verified.userMetadata.username && signupState !== "pending") ||
+      (verified.userMetadata.phone && signupState !== "pending")) {
+    return { ok: false as const, error: "این ایمیل قبلاً برای یک حساب استفاده شده است." };
+  }
+
+  const ticket = randomBytes(32).toString("hex");
+  try {
+    await writeJson(`signup/${sha(ticket)}.json`, {
+      email,
+      authUserId: verified.userId,
+      expires: Date.now() + SIGNUP_TTL_MS,
+    } satisfies SignupFile);
+  } catch {
+    return { ok: false as const, error: "ثبت مرحلهٔ تایید انجام نشد. دوباره تلاش کنید." };
+  }
+  return { ok: true as const, ticket };
+}
+
+async function updateEmailAuthUser(
+  userId: string,
+  email: string,
+  meta: { username: string; name: string; family: string; city: string },
+  password: string,
+) {
+  const res = await fetch(`${projectUrl()}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    method: "PUT",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      email_confirm: true,
+      password,
+      user_metadata: {
+        email,
+        username: meta.username,
+        name: meta.name,
+        family: meta.family,
+        city: meta.city,
+        display_name: `${meta.name} ${meta.family}`.trim(),
+        likes: [],
+        saves: [],
+        fadak_signup_state: "pending",
+      },
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    if (/already|duplicate|exists/i.test(text)) throw new Error("email-taken");
+    throw new Error("email-account-update-failed");
+  }
+}
+
 export async function finishSignup(
   ticket: string,
   rawUsername: string,
   password: string,
   rawName: string,
   rawFamily: string,
-  rawCity: string,
 ) {
   const username = normalizeUsername(rawUsername);
   const name = cleanLabel(rawName, 40);
@@ -369,39 +439,55 @@ export async function finishSignup(
   if (!name) return { ok: false as const, error: "نام را وارد کنید." };
   if (!family) return { ok: false as const, error: "نام خانوادگی را وارد کنید." };
   if (!username) return { ok: false as const, error: "نام کاربری معتبر نیست." };
-  if (password.length < 6 || password.length > 72) return { ok: false as const, error: "رمز عبور باید حداقل ۶ حرف باشد." };
+  if (password.length < 8 || password.length > 72) return { ok: false as const, error: "رمز عبور باید دست‌کم ۸ نویسه باشد." };
   const pending = await readJson<SignupFile>(`signup/${sha(ticket)}.json`);
   if (!pending || pending.expires < Date.now()) return { ok: false as const, error: "کد منقضی شده. دوباره درخواست کنید." };
 
+  const email = pending.email ? normalizeEmail(pending.email) : null;
+  if (pending.email && !email) return { ok: false as const, error: "نشانی ایمیل معتبر نیست." };
+  if ((!pending.authUserId && !pending.phone) || (email && !pending.authUserId)) {
+    return { ok: false as const, error: "مرحلهٔ تایید حساب کامل نیست. کد ایمیل را دوباره تایید کنید." };
+  }
+
   const reservation = randomBytes(16).toString("hex");
   const namePath = usernamePath(username);
-  const phonePath = `phones/${pending.phone}.json`;
+  const contactPath = email
+    ? `emails/${sha(email)}.json`
+    : `phones/${pending.phone}.json`;
   if (!(await claimIndex(namePath, reservation))) {
     return { ok: false as const, error: "این نام کاربری گرفته شده است." };
   }
-  if (!(await claimIndex(phonePath, reservation))) {
+  if (!(await claimIndex(contactPath, reservation))) {
     await releaseOwned(namePath, reservation, "");
-    return { ok: false as const, error: "این شماره قبلاً ثبت شده است." };
+    return { ok: false as const, error: email ? "این ایمیل قبلاً ثبت شده است." : "این شماره قبلاً ثبت شده است." };
   }
 
-  let userId = "";
+  let userId = pending.authUserId || "";
+  let profileWritten = false;
   try {
-    userId = await createAuthUser(pending.phone, { username, name, family, city }, password);
+    if (email) {
+      await updateEmailAuthUser(userId, email, { username, name, family, city }, password);
+    } else {
+      userId = await createAuthUser(pending.phone || "", { username, name, family, city }, password);
+    }
+
     if (!(await confirmClaim(namePath, reservation, userId))) {
       await releaseOwned(namePath, reservation, userId);
-      await releaseOwned(phonePath, reservation, userId);
-      await deleteAuthUser(userId);
+      await releaseOwned(contactPath, reservation, userId);
+      if (!email && userId) await deleteAuthUser(userId);
       return { ok: false as const, error: "این نام کاربری گرفته شده است." };
     }
-    if (!(await confirmClaim(phonePath, reservation, userId))) {
+    if (!(await confirmClaim(contactPath, reservation, userId))) {
       await releaseOwned(namePath, reservation, userId);
-      await releaseOwned(phonePath, reservation, userId);
-      await deleteAuthUser(userId);
-      return { ok: false as const, error: "این شماره قبلاً ثبت شده است." };
+      await releaseOwned(contactPath, reservation, userId);
+      if (!email && userId) await deleteAuthUser(userId);
+      return { ok: false as const, error: email ? "این ایمیل قبلاً ثبت شده است." : "این شماره قبلاً ثبت شده است." };
     }
+
     const profile = keptProfile(null, {
       id: userId,
-      phone: pending.phone,
+      email: email || "",
+      phone: pending.phone || "",
       name,
       family,
       city,
@@ -413,18 +499,27 @@ export async function finishSignup(
       saves: [],
     });
     await writeJson(`profiles/${userId}.json`, profile);
+    profileWritten = true;
     await removeObject(`signup/${sha(ticket)}.json`);
     const token = randomBytes(32).toString("hex");
     await writeJson(`sessions/${sha(token)}.json`, { userId, expires: Date.now() + SESSION_TTL_MS } satisfies SessionFile);
     return { ok: true as const, token, role: "user" as const, username };
   } catch (error) {
-    await releaseOwned(namePath, reservation, userId);
-    await releaseOwned(phonePath, reservation, userId);
-    if (userId) await deleteAuthUser(userId);
+    if (!profileWritten) {
+      await releaseOwned(namePath, reservation, userId);
+      await releaseOwned(contactPath, reservation, userId);
+      if (!email && userId) await deleteAuthUser(userId);
+    }
     if (error instanceof Error && error.message === "phone-taken") {
       return { ok: false as const, error: "این شماره قبلاً ثبت شده است." };
     }
-    return { ok: false as const, error: "ثبت نام انجام نشد." };
+    if (error instanceof Error && error.message === "email-taken") {
+      return { ok: false as const, error: "این ایمیل قبلاً ثبت شده است." };
+    }
+    if (profileWritten) {
+      return { ok: false as const, error: "اطلاعات حساب ذخیره شد؛ دوباره با نام کاربری و رمز وارد شوید." };
+    }
+    return { ok: false as const, error: "ثبت‌نام انجام نشد." };
   }
 }
 
@@ -664,6 +759,16 @@ export async function userIdByUsername(raw: string) {
   return file.userId;
 }
 
+export async function accountEmailByUsername(raw: string) {
+  const username = normalizeUsername(raw);
+  if (!username || !accountsConfigured()) return null;
+  const userId = await userIdByUsername(username);
+  if (!userId) return null;
+  const profile = await readJson<Profile>(`profiles/${userId}.json`);
+  const email = normalizeEmail(profile?.email || "");
+  return email && !email.endsWith("@users.fadak.invalid") ? email : null;
+}
+
 export async function mirrorEngagement(userId: string, likes: string[], saves: Profile["saves"]) {
   if (!accountsConfigured() || !userId) return;
   const profile = await readJson<Profile>(`profiles/${userId}.json`);
@@ -677,7 +782,13 @@ export async function favoritesOf(userId: string) {
 }
 
 export async function listAccounts() {
-  const res = await fetch(`${projectUrl()}/auth/v1/admin/users?page=1&per_page=200`, { headers: authHeaders(), cache: "no-store" });
+  if (!accountsConfigured()) return [];
+  let res: Response;
+  try {
+    res = await fetch(`${projectUrl()}/auth/v1/admin/users?page=1&per_page=200`, { headers: authHeaders(), cache: "no-store", signal: AbortSignal.timeout(8000) });
+  } catch {
+    return [];
+  }
   if (!res.ok) return [];
   const body = await res.json();
   const users = (body.users || []) as { id: string; created_at?: string; email?: string; user_metadata?: { phone?: string; display_name?: string; username?: string; family?: string } }[];
@@ -689,12 +800,13 @@ export async function listAccounts() {
     rows.push({
       id: user.id,
       username: profile?.username || user.user_metadata?.username || "",
+      email: profile?.email || (user.email?.endsWith("@users.fadak.invalid") ? "" : user.email || ""),
       phone: profile?.phone || user.user_metadata?.phone || "",
       name,
       city: profile?.city || "",
       role: profile?.role === "admin" ? "admin" : "user",
-      likes: profile?.likes.length || 0,
-      saves: profile?.saves.length || 0,
+      likes: profile?.likes?.length || 0,
+      saves: profile?.saves?.length || 0,
       createdAt: user.created_at || "",
     });
   }

@@ -1,78 +1,200 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/admin-supabase";
 
-const hadithBank = [
-  {
-    text: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ",
-    translation: "همانا اعمال به نیت‌ها بستگی دارد.",
-    source: "صحیح بخاری و مسلم",
-  },
-  {
-    text: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْعِلْمَ وَعَلَّمَهُ",
-    translation: "بهترین شما کسی است که علم را بیاموزد و آموزش دهد.",
-    source: "سنن ترمذی",
-  },
-  {
-    text: "الْعِلْمُ فِي الصِّغَرِ كَالنَّقْشِ عَلَى الْحَجَرِ",
-    translation: "یادگیری در کودکی مانند حک کردن روی سنگ است.",
-    source: "حضرت علی (ع)",
-  },
-  {
-    text: "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ",
-    translation: "هر که به خدا و روز قیامت ایمان دارد، یا سخن نیکو بگوید یا سکوت کند.",
-    source: "صحیح بخاری",
-  },
-  {
-    text: "الدُّعَاءُ هُوَ الْعِبَادَةُ",
-    translation: "دعا خود عبادت است.",
-    source: "سنن ترمذی",
-  },
-  {
-    text: "مَنْ غَدَا فِي طَلَبِ الْعِلْمِ كَانَ فِي سَبِيلِ اللَّهِ",
-    translation: "هر که صبح در طلب علم برود، در راه خداست.",
-    source: "سنن ترمذی",
-  },
-  {
-    text: "إِنَّ اللَّهَ يُحِبُّ إِذَا عَمِلَ أَحَدُكُمْ عَمَلًا أَنْ يُتْقِنَهُ",
-    translation: "خداوند دوست دارد وقتی یکی از شما کاری انجام می‌دهد، آن را به‌خوبی انجام دهد.",
-    source: "حضرت محمد (ص)",
-  },
-  {
-    text: "الصَّبْرُ نِصْفُ الْإِيمَانِ",
-    translation: "صبر نیمی از ایمان است.",
-    source: "حضرت علی (ع)",
-  },
-];
+type CacheRow = {
+  day: string;
+  text: string | null;
+  translation: string | null;
+  source: string | null;
+};
 
-export async function GET() {
-  const today = new Date().toISOString().split("T")[0];
+type DailyHadith = { text: string; imam: string };
 
-  // بررسی کش امروز
-  if (supabase) {
-    const { data: cached } = await supabase
-      .from("hadith_cache")
-      .select("*")
-      .eq("date", today)
-      .single();
+const CACHE_PREFIX = "hadithlib-v1:";
+const MANUAL_PREFIX = "admin-v1:";
+const COLUMNS = "day,text,translation,source";
 
-    if (cached) {
-      return NextResponse.json(cached);
+function tehranDate(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function cachedHadith(row: CacheRow | null | undefined): DailyHadith | null {
+  if (!row?.translation || !row.source) return null;
+  const prefix = row.source.startsWith(CACHE_PREFIX)
+    ? CACHE_PREFIX
+    : row.source.startsWith(MANUAL_PREFIX)
+      ? MANUAL_PREFIX
+      : "";
+  if (!prefix) return null;
+  const imam = row.source.slice(prefix.length).trim();
+  const text = row.translation.trim();
+  if (!imam || !text || imam.length > 240 || text.length > 4000) return null;
+  return { text, imam };
+}
+
+function widgetUrl() {
+  // Hadithlib's official generated embed script, configured for Persian text + narrator only.
+  const segments = [
+    "random", "a6150e", "Tahoma", "10", "normal", "ffcfcd",
+    "1f95a6", "Tahoma", "11", "normal", "c9f8ff",
+    "864d2b", "Traditional Arabic", "18", "bold", "ffc39f",
+    "20483E", "Tahoma", "12", "normal", "6bfdd9",
+    "CD8F6A", "Tahoma", "10", "normal", "fbe8dc",
+    "BFAD7B", "double", "3", "fefce7", "58",
+    "0", "0", "1", "0", "1", "0", "1", "0",
+  ];
+  return `https://www.hadithlib.com/hadithlibjs/${segments.map((part) => encodeURIComponent(part)).join("/")}/`;
+}
+
+function documentWriteHtml(source: string) {
+  const marker = /document\.write\s*\(/g;
+  const found = marker.exec(source);
+  if (!found) return null;
+  let index = marker.lastIndex;
+  const quote = source[index];
+  if (quote !== "'" && quote !== '"') return null;
+  index += 1;
+  let result = "";
+  while (index < source.length) {
+    const char = source[index++];
+    if (char === quote) return result;
+    if (char !== "\\") {
+      result += char;
+      continue;
+    }
+    if (index >= source.length) return null;
+    const escaped = source[index++];
+    const simple: Record<string, string> = {
+      "\\": "\\", "'": "'", '"': '"', n: "\n", r: "\r", t: "\t", b: "\b", f: "\f",
+    };
+    if (escaped in simple) {
+      result += simple[escaped];
+    } else if (escaped === "x" || escaped === "u") {
+      const size = escaped === "x" ? 2 : 4;
+      const hex = source.slice(index, index + size);
+      if (!new RegExp(`^[0-9a-fA-F]{${size}}$`).test(hex)) return null;
+      result += String.fromCharCode(parseInt(hex, 16));
+      index += size;
+    } else if (escaped === "\n") {
+      // JavaScript line continuation.
+    } else {
+      result += escaped;
     }
   }
+  return null;
+}
 
-  // انتخاب حدیث بر اساس روز سال
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
-  const hadith = hadithBank[dayOfYear % hadithBank.length];
+function decodeHtmlText(value: string) {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#x([\da-f]{1,6});/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d{1,7});/g, (_, code: string) => String.fromCodePoint(parseInt(code, 10)))
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  // ذخیره در کش
-  if (supabase) {
-    await supabase.from("hadith_cache").insert({
-      date: today,
-      text: hadith.text,
-      translation: hadith.translation,
-      source: hadith.source,
+function parseHadithlibWidget(source: string): DailyHadith | null {
+  const html = documentWriteHtml(source);
+  if (!html) return null;
+  const spans = [...html.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span\s*>/gi)];
+  if (spans.length !== 2) return null;
+  const imam = decodeHtmlText(spans[0][1]).replace(/[:：]\s*$/, "").trim();
+  const text = decodeHtmlText(spans[1][1]);
+  if (!imam || !text || imam.length > 240 || text.length > 4000) return null;
+  return { text, imam };
+}
+
+async function fetchRandomHadith() {
+  try {
+    const response = await fetch(widgetUrl(), {
+      headers: {
+        Accept: "text/javascript, application/javascript, */*;q=0.8",
+        Referer: "https://www.hadithlib.com/hadithlibjs/add",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
+    if (!response.ok) return null;
+    const script = await response.text();
+    if (script.length > 20_000) return null;
+    return parseHadithlibWidget(script);
+  } catch {
+    return null;
+  }
+}
+
+async function readDay(db: NonNullable<ReturnType<typeof getAdminSupabase>>, day: string) {
+  const { data, error } = await db.from("hadith_cache").select(COLUMNS).eq("day", day).maybeSingle();
+  if (error) return { row: null, error: true };
+  return { row: data as CacheRow | null, error: false };
+}
+
+async function persistDay(
+  db: NonNullable<ReturnType<typeof getAdminSupabase>>,
+  day: string,
+  hadith: DailyHadith,
+  previous: CacheRow | null,
+) {
+  const row = {
+    day,
+    text: hadith.text,
+    translation: hadith.text,
+    source: `${CACHE_PREFIX}${hadith.imam}`,
+  };
+
+  if (!previous) {
+    const inserted = await db.from("hadith_cache").insert(row).select(COLUMNS).maybeSingle();
+    if (!inserted.error && inserted.data) return inserted.data as CacheRow;
+  } else {
+    let update = db.from("hadith_cache").update(row).eq("day", day);
+    update = previous.text === null ? update.is("text", null) : update.eq("text", previous.text);
+    update = previous.source === null ? update.is("source", null) : update.eq("source", previous.source);
+    const changed = await update.select(COLUMNS).maybeSingle();
+    if (!changed.error && changed.data) return changed.data as CacheRow;
   }
 
-  return NextResponse.json(hadith);
+  // A concurrent request may have won the insert/update. Always return its canonical row.
+  const canonical = await readDay(db, day);
+  return canonical.row;
+}
+
+export async function GET() {
+  const db = getAdminSupabase();
+  if (!db) {
+    return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const day = tehranDate();
+  const existing = await readDay(db, day);
+  if (existing.error) {
+    return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  const cached = cachedHadith(existing.row);
+  if (cached) {
+    return NextResponse.json(cached, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const random = await fetchRandomHadith();
+  if (!random) {
+    return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
+  const saved = await persistDay(db, day, random, existing.row);
+  const canonical = cachedHadith(saved);
+  if (!canonical) {
+    return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  return NextResponse.json(canonical, { headers: { "Cache-Control": "no-store" } });
 }

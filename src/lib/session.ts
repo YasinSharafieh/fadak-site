@@ -76,9 +76,9 @@ export function decodeSavedProfile(raw: string | undefined): SavedProfile | null
 export function adminCookieOptions() {
   return {
     httpOnly: true,
-    sameSite: "lax" as const,
+    sameSite: "strict" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 8,
   };
 }

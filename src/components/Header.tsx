@@ -13,7 +13,6 @@ const mainNav: { href: string; label: string; icon: FadakIconName; reels?: boole
   { href: "/events", label: "مراسم آینده", icon: "calendar" },
   { href: "/live", label: "پخش زنده", icon: "live" },
   { href: "/reels", label: "ریلز", icon: "reels", reels: true },
-  { href: "/collections", label: "مجموعه‌ها", icon: "collection" },
   { href: "/about-heyat", label: "حسینیه", icon: "mosque" },
   { href: "/about-taheri", label: "رسانه", icon: "media" },
 ];

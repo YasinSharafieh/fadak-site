@@ -1,20 +1,32 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/admin-supabase";
+import { isAdminAuthenticated } from "@/lib/admin-session";
 
 export const instant = false;
 
-export default async function AdminKhadamPage() {
-  const cookieStore = await cookies();
-  if (cookieStore.get("fadak_admin")?.value !== "authenticated") {
-    redirect("/admin/login");
-  }
+type KhadamRequest = {
+  id: string;
+  name?: string;
+  full_name?: string;
+  phone?: string;
+  mobile?: string;
+  email?: string;
+  skills?: string;
+  portfolio?: string;
+  availability?: string;
+  message?: string;
+  created_at?: string;
+};
 
-  let requests: any[] = [];
-  if (supabase) {
-    const { data } = await supabase.from("khadam_requests").select("*").order("created_at", { ascending: false });
-    requests = data || [];
+export default async function AdminKhadamPage() {
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
+
+  let requests: KhadamRequest[] = [];
+  const db = getAdminSupabase();
+  if (db) {
+    const { data } = await db.from("khadam_requests").select("*").order("created_at", { ascending: false });
+    requests = (data || []) as KhadamRequest[];
   }
 
   return (
@@ -36,10 +48,10 @@ export default async function AdminKhadamPage() {
             <div key={req.id} className="gold-frame rounded-2xl bg-[#1a1a1a] p-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-lg font-extrabold">{req.name}</h3>
-                  <p className="mt-1 text-sm text-white/70/70">📱 {req.phone} {req.email && `• 📧 ${req.email}`}</p>
+                  <h3 className="text-lg font-extrabold">{req.name || req.full_name || "درخواست خادم"}</h3>
+                  <p className="mt-1 text-sm text-white/70/70">📱 {req.phone || req.mobile || "—"} {req.email && `• 📧 ${req.email}`}</p>
                 </div>
-                <span className="rounded-full bg-[#111111] px-3 py-1 text-xs">{new Date(req.created_at).toLocaleDateString("fa-IR")}</span>
+                <span className="rounded-full bg-[#111111] px-3 py-1 text-xs">{req.created_at ? new Date(req.created_at).toLocaleDateString("fa-IR") : "—"}</span>
               </div>
 
               {req.skills && (
@@ -66,7 +78,7 @@ export default async function AdminKhadamPage() {
               )}
 
               <div className="mt-4 flex gap-2">
-                <a href={`tel:${req.phone}`} className="rounded-full bg-[#0b3d2e] px-4 py-2 text-sm text-white">📞 تماس</a>
+                <a href={`tel:${req.phone || req.mobile || ""}`} className="rounded-full bg-[#0b3d2e] px-4 py-2 text-sm text-white">📞 تماس</a>
                 {req.email && <a href={`mailto:${req.email}`} className="rounded-full border px-4 py-2 text-sm">📧 ایمیل</a>}
               </div>
             </div>

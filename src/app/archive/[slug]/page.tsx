@@ -10,16 +10,35 @@ import FadakIcon from "@/components/FadakIcon";
 
 export const instant = false;
 
+type ArchiveEvent = {
+  id: string;
+  slug?: string | null;
+  title?: string | null;
+  date_fa?: string | null;
+  date_hijri?: string | null;
+  maddah?: string | null;
+  speaker?: string | null;
+  location?: string | null;
+  address?: string | null;
+  map_url?: string | null;
+  poster_url?: string | null;
+  description?: string | null;
+};
+type ArchiveAudio = { id: string; title: string; file_url: string; created_at?: string | null };
+type ArchivePhoto = { id: string; event_id: string; url: string; caption?: string | null; created_at?: string | null };
+type ArchiveVideo = { id: string; title: string; aparat_id?: string | null; thumbnail?: string | null; duration?: string | null };
+type CeremonyVideo = { id: string; title: string; aparat_id: string; thumbnail?: string; duration?: string; video_url?: string };
+
 const LEGACY_SLUGS: Record<string, string> = {
   "majles-7-مهر": "majles-7-mehr",
   "majles-27-اردیبهشت": "majles-27-ordibehesht",
   "tg-75-1794574084194": "majles-12-aban",
 };
 
-async function getEvent(slug: string) {
+async function getEvent(slug: string): Promise<ArchiveEvent | null> {
   if (!supabase) return null;
   const { data } = await supabase.from("events").select("*").eq("slug", slug).maybeSingle();
-  return data;
+  return (data as ArchiveEvent | null) || null;
 }
 
 export default async function ArchiveDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -36,33 +55,48 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
   const address = event?.address || "";
   const mapUrl = event?.map_url || fadakMapUrl;
 
-  let audios: any[] = [];
-  let photos: any[] = [];
-  let videos: any[] = [];
+  let audios: ArchiveAudio[] = [];
+  let photos: ArchivePhoto[] = [];
+  let videos: ArchiveVideo[] = [];
   if (supabase && event?.id) {
     const [a, p, v] = await Promise.all([
       supabase.from("audios").select("*").eq("event_id", event.id).order("created_at", { ascending: true }),
       supabase.from("photos").select("*").eq("event_id", event.id).order("created_at", { ascending: true }),
       supabase.from("videos").select("*").eq("event_id", event.id).order("created_at", { ascending: true }),
     ]);
-    audios = a.data || [];
-    photos = p.data || [];
-    videos = v.data || [];
+    audios = (a.data || []) as ArchiveAudio[];
+    photos = (p.data || []) as ArchivePhoto[];
+    videos = (v.data || []) as ArchiveVideo[];
   }
 
   const posterUrl = event?.poster_url || coverByEvent(photos)[event?.id || ""] || "";
   const tgVideos = photos.filter((p) => (p.caption || "").includes("ویدیو"));
   const onlyPhotos = photos.filter((p) => !(p.caption || "").includes("ویدیو"));
-  const allVideos = [...videos, ...tgVideos.map((p) => ({ id: p.id, title: p.caption || "ویدیو مراسم", aparat_id: "", thumbnail: p.url }))];
+  const allVideos: CeremonyVideo[] = [
+    ...videos.map((video) => ({
+      id: video.id,
+      title: video.title,
+      aparat_id: video.aparat_id || "",
+      thumbnail: video.thumbnail || undefined,
+      duration: video.duration || undefined,
+    })),
+    ...tgVideos.map((photo) => ({
+      id: photo.id,
+      title: photo.caption || "ویدیو مراسم",
+      aparat_id: "",
+      thumbnail: photo.url,
+      video_url: photo.url,
+    })),
+  ];
 
   const freshVideos = await Promise.all(
-    allVideos.map(async (v: any) => {
-      if (!v.aparat_id || String(v.aparat_id).startsWith("file-")) return v;
-      const info = await getAparatVideoInfo(v.aparat_id);
+    allVideos.map(async (video) => {
+      if (!video.aparat_id || video.aparat_id.startsWith("file-")) return video;
+      const info = await getAparatVideoInfo(video.aparat_id);
       return {
-        ...v,
-        thumbnail: info.thumbnail || v.thumbnail,
-        duration: info.duration || v.duration,
+        ...video,
+        thumbnail: info.thumbnail || video.thumbnail,
+        duration: info.duration || video.duration,
       };
     })
   );
@@ -125,7 +159,7 @@ export default async function ArchiveDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <div data-motion="fade">
-        <CeremonyTabs photos={onlyPhotos} audios={audios} videos={freshVideos} ceremonyHref={`/archive/${event?.slug || slug}`} />
+        <CeremonyTabs photos={onlyPhotos.map((photo) => ({ ...photo, caption: photo.caption || undefined }))} audios={audios} videos={freshVideos} ceremonyHref={`/archive/${event?.slug || slug}`} />
       </div>
     </div>
   );

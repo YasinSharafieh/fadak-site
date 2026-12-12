@@ -1,26 +1,28 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/admin-supabase";
 import { comparePersianDates } from "@/lib/jalali";
+import { isAdminAuthenticated } from "@/lib/admin-session";
 
 export const instant = false;
 
-export default async function AdminUploadPage() {
-  const cookieStore = await cookies();
-  if (cookieStore.get("fadak_admin")?.value !== "authenticated") {
-    redirect("/admin/login");
-  }
+type UploadEvent = { id: string; title: string; date_fa?: string };
 
-  let events: any[] = [];
-  if (supabase) {
-    const { data } = await supabase.from("events").select("id,title,date_fa").order("created_at", { ascending: false });
-    events = [...(data || [])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
+export default async function AdminUploadPage() {
+  if (!(await isAdminAuthenticated())) redirect("/admin/login");
+
+  let events: UploadEvent[] = [];
+  const db = getAdminSupabase() || supabase;
+  if (db) {
+    const { data } = await db.from("events").select("id,title,date_fa").order("created_at", { ascending: false });
+    events = [...((data || []) as UploadEvent[])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
   }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <h1 className="text-2xl font-extrabold text-white">آپلود صوت مراسم</h1>
-      <p className="mt-2 text-sm text-white/70/70">صوت رو انتخاب کن، مراسم رو مشخص کن و عنوانش رو بنویس.</p>
+      <p className="mt-2 text-sm leading-7 text-white/70">صوت را انتخاب کنید، مراسم را مشخص کنید و عنوان را بنویسید. سقف حجم این فرم ۴ مگابایت است؛ فایل بزرگ‌تر را در Storage بارگذاری کنید و پیوندش را از بخش مدیریت صوت‌ها ثبت کنید.</p>
 
       <form action="/api/admin/upload-audio" method="POST" encType="multipart/form-data" className="gold-frame mt-6 rounded-3xl bg-[#1a1a1a] p-6 space-y-4">
         <div>
@@ -43,8 +45,8 @@ export default async function AdminUploadPage() {
       </form>
 
       <div className="mt-8 flex gap-4">
-        <a href="/admin" className="text-sm text-[#14a3a2]">← بازگشت به پنل</a>
-        <a href="/archive" className="text-sm text-[#14a3a2]">مشاهده آرشیو</a>
+        <Link href="/admin" className="text-sm text-[#14a3a2]">← بازگشت به پنل</Link>
+        <Link href="/archive" className="text-sm text-[#14a3a2]">مشاهده آرشیو</Link>
       </div>
     </div>
   );

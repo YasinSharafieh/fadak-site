@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { collections, fadakAddress, fadakMapEmbed, fadakMapUrl } from "@/data/mock";
+import { fadakAddress, fadakMapEmbed, fadakMapUrl } from "@/data/mock";
 import { popularIds, popularViews } from "@/data/popular-videos";
 import CarouselRow from "@/components/CarouselRow";
 import SectionSkeleton from "@/components/SectionSkeleton";
@@ -13,6 +13,7 @@ import HeroSlides from "@/components/HeroSlides";
 import ThemeImage from "@/components/ThemeImage";
 import ReelRail from "@/components/ReelRail";
 import ReelShelf from "@/components/ReelShelf";
+import DailyHadithCard from "@/components/DailyHadithCard";
 import FadakIcon from "@/components/FadakIcon";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import { artistFromTitle, comparePersianDates, formatViews, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
@@ -39,15 +40,6 @@ type Video = {
   thumbnail?: string;
   duration?: string;
   created_at?: string;
-};
-
-const collectionStyle: Record<string, { mark: string; from: string; to: string }> = {
-  fatimieh: { mark: "فا", from: "#0b3d2e", to: "#0e7c7b" },
-  moharam: { mark: "مح", from: "#1a1a1a", to: "#3a1d1d" },
-  safar: { mark: "صف", from: "#1a1a1a", to: "#243044" },
-  ramadan: { mark: "رم", from: "#0b3d2e", to: "#145c45" },
-  weekly: { mark: "هف", from: "#0e7c7b", to: "#0b3d2e" },
-  occasions: { mark: "من", from: "#1a1a1a", to: "#3a3214" },
 };
 
 const discoveryLinks = [
@@ -150,7 +142,6 @@ export default function Home() {
     .filter((event) => event.status === "upcoming")
     .sort((a, b) => comparePersianDates(b.date_fa || "", a.date_fa || ""))[0] || null;
   const pastEvents = events.filter((event) => event.status === "past");
-  const weeklyCount = events.filter((event) => (event.title || "").includes("روضه") || (event.title || "").includes("هفتگی")).length;
 
   return (
     <div className="home-page">
@@ -165,8 +156,8 @@ export default function Home() {
               <ThemeImage darkSrc="/brand/taheri-mark.png" lightSrc="/brand/taheri-mark-ink.png" alt="حسین طاهری" className="h-12 w-auto object-contain sm:h-14" />
               <ThemeImage darkSrc="/brand/fadak-wordmark.png" lightSrc="/brand/fadak-wordmark-ink.png" alt="فدک" className="h-11 w-auto max-w-[7.5rem] object-contain sm:h-14 sm:max-w-[11rem]" />
             </div>
-            <span className="home-hero-kicker">پایگاه حفظ و نشر آثار</span>
-            <h1 className="home-hero-title">فدک؛ خانهٔ روایت‌های ماندگار</h1>
+            <span className="home-hero-kicker">فدک</span>
+            <h1 className="home-hero-title">پایگاه حفظ و نشر آثار کربلایی حسین طاهری</h1>
             <p className="home-hero-description">
               مراسم‌ها، صوت‌ها، نماهنگ‌ها و شعرها؛ آرشیوی زنده برای همراهی با آثار هیئت فدائیان حضرت زهرا (س).
             </p>
@@ -256,29 +247,7 @@ export default function Home() {
 
       <section data-motion="slide" className="home-library-band py-8 md:py-10">
         <div className="mx-auto grid max-w-7xl gap-5 px-4 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="home-panel home-collections-panel">
-            <HomeSectionHeading title="مجموعه‌ها" href="/collections" linkLabel="همهٔ مجموعه‌ها" />
-            <CarouselRow className="mt-5 gap-3">
-              {collections.map((collection) => {
-                const style = collectionStyle[collection.slug] || collectionStyle.occasions;
-                const count = collection.slug === "weekly" ? weeklyCount : 0;
-                return (
-                  <Link key={collection.slug} href={`/collections/${collection.slug}`} className="home-collection-card group relative h-44 w-52 shrink-0 overflow-hidden rounded-3xl border border-white/10 sm:w-56">
-                    <div className="absolute inset-0" style={{ background: `linear-gradient(145deg, ${style.from}, ${style.to})` }} />
-                    <div className="islamic-pattern-dark absolute inset-0 opacity-60" />
-                    <span className="home-collection-open"><FadakIcon name="arrowLeft" size={15} /></span>
-                    <div className="keep-contrast relative flex h-full flex-col justify-between p-5 text-white">
-                      <span className="home-collection-mark">{style.mark}</span>
-                      <div>
-                        <h3 className="text-xl font-extrabold">{collection.name}</h3>
-                        <p className="mt-1 text-xs text-white/75">{count ? `${count.toLocaleString("fa-IR")} مراسم` : "مشاهدهٔ مجموعه"}</p>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </CarouselRow>
-          </div>
+          <DailyHadithCard />
 
           <div className="home-panel home-location-panel">
             <HomeSectionHeading title="حسینیه سیدالشهدا (ع)" href="/about-heyat" linkLabel="دربارهٔ حسینیه" />

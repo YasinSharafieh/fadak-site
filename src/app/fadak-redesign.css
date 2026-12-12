@@ -581,6 +581,38 @@ html[data-theme="light"] .page-filter-select option { background: #fffdf9; color
 .home-section-heading { display: flex; min-height: 2.8rem; align-items: center; justify-content: space-between; gap: .8rem; border-bottom: 1px solid var(--fadak-border); padding-bottom: .6rem; }
 .home-section-title { margin: 0; color: var(--fadak-text); font-size: clamp(1.12rem, 2.5vw, 1.45rem); font-weight: 850; letter-spacing: -.02em; line-height: 1.45; text-wrap: balance; }
 .home-section-heading .section-more-link { margin-inline-start: auto; }
+.home-hadith-panel { border-color: rgba(201,162,39,.24); }
+.daily-hadith-card {
+  position: relative;
+  display: grid;
+  min-height: 10rem;
+  align-content: center;
+  justify-items: center;
+  gap: .5rem;
+  overflow: hidden;
+  border: 1px solid var(--fadak-border-strong);
+  border-radius: 1.15rem;
+  padding: clamp(1.1rem, 3vw, 2rem);
+  background: radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.1), transparent 68%), linear-gradient(145deg, rgba(20,163,162,.055), var(--fadak-panel));
+  text-align: center;
+}
+.daily-hadith-text {
+  max-width: 62rem;
+  margin: 0;
+  color: var(--fadak-text);
+  font-size: clamp(1rem, 2.1vw, 1.3rem);
+  font-weight: 700;
+  line-height: 2.15;
+  text-wrap: pretty;
+}
+.daily-hadith-imam { margin: .35rem 0 0; color: var(--fadak-teal); font-size: .88rem; font-weight: 850; line-height: 1.8; }
+.daily-hadith-skeleton { display: grid; width: min(100%, 34rem); justify-items: center; gap: .8rem; }
+.daily-hadith-skeleton-line, .daily-hadith-skeleton-name { display: block; height: .9rem; border-radius: 999px; background: rgba(255,255,255,.09); }
+.daily-hadith-skeleton-line { width: 100%; }
+.daily-hadith-skeleton-short { width: 76%; }
+.daily-hadith-skeleton-name { width: 9rem; height: .7rem; margin-top: .25rem; }
+html[data-theme="light"] .site-shell .daily-hadith-card { background: radial-gradient(ellipse at 50% 0%, rgba(201,162,39,.1), transparent 68%), linear-gradient(145deg, rgba(14,124,123,.045), #fffdf9); }
+html[data-theme="light"] .site-shell .daily-hadith-text { color: #211e18; }
 
 .home-media-band {
   position: relative;

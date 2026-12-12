@@ -8,6 +8,7 @@ import { displayIranMobile } from "@/lib/phone";
 
 type User = {
   id: string;
+  email: string;
   phone: string;
   name: string;
   family: string;
@@ -121,6 +122,7 @@ export default function AccountPage() {
           <p className="text-sm text-[#c9a227]">حساب کاربری</p>
           <h1 className="mt-1 text-3xl font-extrabold">{fullName || user.username || "کاربر فدک"}</h1>
           {fullName && user.username && <p className="mt-1 text-sm text-white/60">{user.username}</p>}
+          {user.email && <p className="mt-1 text-sm text-white/60" dir="ltr">{user.email}</p>}
           {user.phone && <p className="mt-1 text-sm text-white/60" dir="ltr">{displayIranMobile(user.phone)}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

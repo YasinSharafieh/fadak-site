@@ -10,7 +10,6 @@ import {
   PROFILE_COOKIE,
   REFRESH_COOKIE,
   SESSION_COOKIE,
-  adminCookieOptions,
   decodeIdentity,
   decodeSavedProfile,
   encodeIdentity,
@@ -19,6 +18,7 @@ import {
   sessionCookieOptions,
   type Identity,
 } from "@/lib/session";
+import { isValidAdminSessionValue } from "@/lib/admin-session";
 
 function clearAuth(res: NextResponse) {
   const dead = { httpOnly: true, path: "/", maxAge: 0 };
@@ -35,9 +35,10 @@ export async function GET() {
   const jar = await cookies();
   const now = Date.now();
   const token = jar.get(SESSION_COOKIE)?.value;
+  const adminAuthenticated = isValidAdminSessionValue(jar.get(ADMIN_COOKIE)?.value, now);
   const identity = decodeIdentity(jar.get(IDENTITY_COOKIE)?.value);
 
-  if (identity && !identityFresh(identity, now)) {
+  if (!adminAuthenticated && identity && !identityFresh(identity, now)) {
     await destroySession(token);
     const res = NextResponse.json({ user: null, durable: false });
     clearAuth(res);
@@ -47,7 +48,7 @@ export async function GET() {
 
   const cloud = await cloudFromCookies(jar.get(ACCESS_COOKIE)?.value, jar.get(REFRESH_COOKIE)?.value);
   let stored = await userFromToken(token);
-  if (!stored && identity) {
+  if (!stored && identity && identityFresh(identity, now)) {
     const id = await userIdByUsername(identity.username);
     if (id) stored = await userById(id);
   }
@@ -77,7 +78,7 @@ export async function GET() {
     }
   }
 
-  const username = cloud?.user.username || stored?.username || identity?.username || "";
+  const username = adminAuthenticated ? "yasin" : cloud?.user.username || stored?.username || identity?.username || "";
   if (!username) {
     const res = NextResponse.json({ user: null, durable: false });
     res.headers.set("Cache-Control", "no-store");
@@ -85,23 +86,30 @@ export async function GET() {
   }
 
   if (token && stored) await touchSession(token);
-  const role: Identity["role"] = username === "yasin" || stored?.role === "admin" || cloud?.user.role === "admin" || identity?.role === "admin" ? "admin" : "user";
-  const durable = Boolean(cloud?.user.id || stored?.id);
+  // The unsigned identity cookie is only a display hint. Admin authority comes exclusively from
+  // the signed, short-lived admin session validated above.
+  const role: Identity["role"] = adminAuthenticated ? "admin" : "user";
+  const durable = adminAuthenticated || Boolean(cloud?.user.id || stored?.id);
   const res = NextResponse.json({
     durable,
     user: {
-      id: cloud?.user.id || stored?.id || "",
-      phone: cloud?.user.phone || stored?.phone || "",
-      name: cloud?.user.name || stored?.name || stamped?.name || "",
-      family: cloud?.user.family || stored?.family || stamped?.family || "",
-      city: cloud?.user.city || stored?.city || stamped?.city || "",
+      id: adminAuthenticated ? "" : cloud?.user.id || stored?.id || "",
+      email: adminAuthenticated ? "" : cloud?.user.email || stored?.email || "",
+      phone: adminAuthenticated ? "" : cloud?.user.phone || stored?.phone || "",
+      name: adminAuthenticated ? "" : cloud?.user.name || stored?.name || stamped?.name || "",
+      family: adminAuthenticated ? "" : cloud?.user.family || stored?.family || stamped?.family || "",
+      city: adminAuthenticated ? "" : cloud?.user.city || stored?.city || stamped?.city || "",
       username,
       role,
     },
   });
   res.cookies.set(IDENTITY_COOKIE, encodeIdentity({ username, role, seen: now }), identityCookieOptions());
   if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
-  if (role === "admin") res.cookies.set(ADMIN_COOKIE, "authenticated", adminCookieOptions());
+  if (adminAuthenticated) {
+    // Keep the already-signed cookie unchanged; never mint admin authority from account metadata.
+  } else if (jar.get(ADMIN_COOKIE)) {
+    res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  }
   if (cloud?.accessToken) res.cookies.set(ACCESS_COOKIE, cloud.accessToken, identityCookieOptions());
   if (cloud?.refreshToken) res.cookies.set(REFRESH_COOKIE, cloud.refreshToken, identityCookieOptions());
   if (moved) res.cookies.set(BOX_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });

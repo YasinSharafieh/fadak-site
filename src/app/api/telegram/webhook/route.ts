@@ -3,6 +3,27 @@ import { supabase } from "@/lib/supabase";
 import { englishCeremonySlug } from "@/lib/ceremony";
 import { comparePersianDates, parsePersianDate } from "@/lib/jalali";
 
+type TelegramMediaFile = {
+  file_id: string;
+  file_name?: string;
+  mime_type?: string;
+  duration?: number;
+  thumbnail?: { file_id: string };
+  thumb?: { file_id: string };
+};
+type TelegramEvent = { id: string; title?: string; slug?: string; date_fa?: string; speaker?: string; maddah?: string; location?: string };
+type TelegramPost = {
+  text?: string;
+  caption?: string;
+  photo?: { file_id: string }[];
+  voice?: TelegramMediaFile;
+  audio?: TelegramMediaFile;
+  video?: TelegramMediaFile;
+  document?: TelegramMediaFile;
+};
+type TelegramMessage = TelegramPost & { chat: { id: number }; forward_from?: unknown; forward_from_chat?: unknown };
+type TelegramUpdate = { channel_post?: TelegramPost; message?: TelegramMessage };
+
 // استخراج تاریخ شمسی از متن
 function extractDate(text: string): string | null {
   const m = text.match(/(\d{1,2})\s+(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)/);
@@ -19,7 +40,7 @@ function parseCeremony(text: string) {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   let title = "";
   let speaker = "";
-  let maddahs: string[] = [];
+  const maddahs: string[] = [];
   let dateFa = "";
   let inMaddah = false;
 
@@ -72,13 +93,13 @@ function getSubtitle(text: string): string {
   return sub.slice(0, 80);
 }
 
-async function datedEvents() {
+async function datedEvents(): Promise<TelegramEvent[]> {
   if (!supabase) return [];
   const { data } = await supabase.from("events").select("*").limit(200);
-  return [...(data || [])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
+  return [...((data || []) as TelegramEvent[])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
 }
 
-async function findOrCreateEvent(text: string) {
+async function findOrCreateEvent(text: string): Promise<TelegramEvent | null> {
   if (!supabase) return null;
   const wanted = parsePersianDate(text);
   const date = extractDate(text);
@@ -101,26 +122,36 @@ async function findOrCreateEvent(text: string) {
       .insert({ title: parsed.title, slug, date_fa: parsed.dateFa || date, speaker: parsed.speaker, status: "past", maddah: parsed.maddah, description: parsed.description })
       .select()
       .single();
-    return created;
+    return created as TelegramEvent | null;
   }
 
   const rows = await datedEvents();
   return rows[0] || null;
 }
 
-async function downloadAndUpload(fileId: string, bucket: string, ext: string) {
+function contentTypeFor(ext: string) {
+  const types: Record<string, string> = {
+    jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+    mp3: "audio/mpeg", ogg: "audio/ogg", oga: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac",
+    mp4: "video/mp4", m4v: "video/x-m4v", webm: "video/webm", mov: "video/quicktime", mkv: "video/x-matroska",
+  };
+  return types[ext.toLowerCase()] || "application/octet-stream";
+}
+
+async function downloadAndUpload(fileId: string, bucket: string, ext: string, objectName?: string) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !supabase) return null;
   try {
-    const fileRes = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`);
-    const fileJson: any = await fileRes.json();
+    const fileRes = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`, { signal: AbortSignal.timeout(10_000) });
+    const fileJson = await fileRes.json() as { ok?: boolean; result?: { file_path?: string } };
     const filePath = fileJson?.result?.file_path;
-    if (!filePath) return null;
-    const dlRes = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`);
+    if (!fileRes.ok || !filePath) return null;
+    const dlRes = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`, { signal: AbortSignal.timeout(30_000) });
+    if (!dlRes.ok) return null;
     const buf = await dlRes.arrayBuffer();
-    const name = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const name = objectName || `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage.from(bucket).upload(name, buf, {
-      contentType: ext === "jpg" || ext === "png" ? `image/${ext}` : ext === "ogg" ? "audio/ogg" : ext === "mp3" ? "audio/mpeg" : "application/octet-stream",
+      contentType: contentTypeFor(ext),
       upsert: true,
     });
     if (error) return null;
@@ -131,17 +162,55 @@ async function downloadAndUpload(fileId: string, bucket: string, ext: string) {
   }
 }
 
+function videoExtension(file: TelegramMediaFile) {
+  const named = file.file_name?.split(".").pop()?.toLowerCase() || "";
+  if (/^[a-z0-9]{2,8}$/.test(named)) return named;
+  const mime = file.mime_type?.toLowerCase() || "";
+  if (mime === "video/webm") return "webm";
+  if (mime === "video/quicktime") return "mov";
+  if (mime === "video/x-matroska") return "mkv";
+  if (mime === "video/x-m4v") return "m4v";
+  return "mp4";
+}
+
+function videoDuration(seconds: number | undefined) {
+  if (!Number.isFinite(seconds) || !seconds || seconds < 0) return null;
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+async function saveTelegramVideo(file: TelegramMediaFile, event: TelegramEvent, title: string) {
+  if (!supabase || !file.file_id || !event.id) return;
+  const ext = videoExtension(file);
+  const base = `${Date.now()}-${crypto.randomUUID()}`;
+  const objectPath = `ceremony/${event.id}/${base}.${ext}`;
+  const url = await downloadAndUpload(file.file_id, "videos", ext, objectPath);
+  if (!url) return;
+  const safeTitle = (title || file.file_name || "ویدیو مراسم").slice(0, 180);
+  const { error } = await supabase.from("videos").insert({
+    event_id: event.id,
+    title: safeTitle,
+    aparat_id: `file-${objectPath}`,
+    thumbnail: null,
+    duration: videoDuration(file.duration),
+  });
+  if (error) {
+    // در دیتابیس‌های قدیمی‌تر، دست‌کم در آلبوم همان مراسم به صورت ویدیوی مستقیم قابل پخش بماند.
+    await supabase.from("photos").insert({ event_id: event.id, url, caption: `ویدیو مراسم: ${safeTitle}` });
+  }
+}
+
 function isUnrelatedPhoto(text: string) {
   return /نماهنگ|پیام تقدیر|پیام تسلیت|﷽|Music|آپارات/.test(text || "");
 }
 
-async function handlePost(post: any) {
+async function handlePost(post: TelegramPost) {
   if (!supabase) return;
   const text = (post.text as string) || (post.caption as string) || "";
   const hasMedia = Boolean(post.photo || post.voice || post.audio || post.video || post.document);
   const isEventText = text.includes("#مراسم") || text.includes("#روضه") || text.includes("روضه") || text.includes("مجلس") || text.includes("مراسم") || text.includes("📌");
 
-  let event: any = null;
+  let event: TelegramEvent | null = null;
   if (isEventText && text) {
     event = await findOrCreateEvent(text);
   } else if (hasMedia) {
@@ -169,8 +238,7 @@ async function handlePost(post: any) {
   }
 
   if (post.video?.file_id) {
-    const url = await downloadAndUpload(post.video.file_id, "videos", "mp4");
-    if (url) await supabase.from("photos").insert({ event_id: event.id, url, caption: subtitle || "ویدیو مراسم" });
+    await saveTelegramVideo(post.video, event, subtitle || post.video.file_name || "ویدیو مراسم");
   }
 
   if (post.document?.file_id) {
@@ -180,8 +248,7 @@ async function handlePost(post: any) {
       const url = await downloadAndUpload(post.document.file_id, "audios", ext);
       if (url) await supabase.from("audios").insert({ event_id: event.id, title: subtitle || post.document.file_name || "صوت مراسم", file_url: url });
     } else if (mime.startsWith("video")) {
-      const url = await downloadAndUpload(post.document.file_id, "videos", ext);
-      if (url) await supabase.from("photos").insert({ event_id: event.id, url, caption: subtitle || "ویدیو مراسم" });
+      await saveTelegramVideo(post.document, event, subtitle || post.document.file_name || "ویدیو مراسم");
     }
   }
 }
@@ -196,7 +263,7 @@ async function sendMessage(token: string, chatId: number, text: string) {
 
 export async function POST(req: Request) {
   try {
-    const update = await req.json();
+    const update = await req.json() as TelegramUpdate;
     const token = process.env.TELEGRAM_BOT_TOKEN;
 
     const channelPost = update?.channel_post;
@@ -244,7 +311,7 @@ export async function POST(req: Request) {
             await sendMessage(token, chatId, `🕌 <b>${data.title}</b>
 
 📅 ${data.date_fa}
-${data.speaker ? `🎤 سخنران: ${data.speaker}\n` : ""}🎙️ مداحان: ${data.maddah}
+${data.speaker ? `🎤 سخنران: ${data.speaker}\n` : ""}🎙️ مداحان: ${data.maddah || "کربلایی حسین طاهری"}
 📍 ${data.location || "حسینیه سیدالشهدا (ع)"}
 🗺️ https://maps.app.goo.gl/VH1DNAbp3PgNZ9zK8
 
