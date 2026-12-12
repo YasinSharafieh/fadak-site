@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-supabase";
+import { supabase as publicSupabase } from "@/lib/supabase";
 
 type CacheRow = {
   day: string;
@@ -117,6 +118,32 @@ function parseHadithlibWidget(source: string): DailyHadith | null {
   return { text, imam };
 }
 
+async function fetchHadithlibProxy(day: string) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!base || !anonKey) return null;
+  try {
+    const url = new URL("/functions/v1/hadithlib-daily", base);
+    url.searchParams.set("day", day);
+    const response = await fetch(url, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        Accept: "text/plain, */*;q=0.8",
+      },
+      cache: "force-cache",
+      next: { revalidate: 31_536_000, tags: [`hadithlib-proxy:${day}`] },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) return null;
+    const script = await response.text();
+    if (script.length > 20_000) return null;
+    return parseHadithlibWidget(script);
+  } catch {
+    return null;
+  }
+}
+
 async function fetchRandomHadith(day: string) {
   try {
     const url = new URL(widgetUrl());
@@ -131,13 +158,17 @@ async function fetchRandomHadith(day: string) {
       next: { revalidate: 31_536_000, tags: [`hadithlib:${day}`] },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) return null;
-    const script = await response.text();
-    if (script.length > 20_000) return null;
-    return parseHadithlibWidget(script);
+    if (response.ok) {
+      const script = await response.text();
+      if (script.length <= 20_000) {
+        const parsed = parseHadithlibWidget(script);
+        if (parsed) return parsed;
+      }
+    }
   } catch {
-    return null;
+    // Vercel or another edge host may not be able to reach Hadithlib directly; use the Supabase Edge proxy below.
   }
+  return fetchHadithlibProxy(day);
 }
 
 async function readDay(db: NonNullable<ReturnType<typeof getAdminSupabase>>, day: string) {
@@ -177,10 +208,11 @@ async function persistDay(
 
 export async function GET() {
   const day = tehranDate();
-  const db = getAdminSupabase();
+  const adminDb = getAdminSupabase();
+  // hadith_cache has a public read policy, so daily content remains readable even when a
+  // service-role key is not configured. Writes still require the server-only admin client.
+  const db = adminDb || publicSupabase;
   if (!db) {
-    // The site remains functional without a service-role key; Next's shared data cache keeps
-    // the random Hadithlib response fixed for this Tehran date, including across Vercel instances.
     const random = await fetchRandomHadith(day);
     if (!random) return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json(random, { headers: { "Cache-Control": "no-store" } });
@@ -197,7 +229,12 @@ export async function GET() {
 
   const random = await fetchRandomHadith(day);
   if (!random) return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
-  const saved = await persistDay(db, day, random, existing.row);
+  if (!adminDb) {
+    // Without a service-role key, Next's shared data cache preserves this date-keyed result.
+    return NextResponse.json(random, { headers: { "Cache-Control": "no-store" } });
+  }
+
+  const saved = await persistDay(adminDb, day, random, existing.row);
   const canonical = cachedHadith(saved);
   if (canonical) return NextResponse.json(canonical, { headers: { "Cache-Control": "no-store" } });
   // A database write failure must not blank the public homepage. The date-keyed cache still
