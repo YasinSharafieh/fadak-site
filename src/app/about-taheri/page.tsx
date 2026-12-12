@@ -356,18 +356,21 @@ export default function AboutTaheriPage() {
           box-shadow: inset 0 1px 0 #fff, inset 0 -5px 7px rgba(90,60,20,.16), 0 5px 8px rgba(70,50,20,.12);
         }
         @media (max-width: 767px) {
-          .media-wrap { width: 100%; overflow-x: visible; }
+          .media-wrap { width: 100%; overflow: visible; }
           .media-board { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-          .media-col { height: min(31rem, calc(100dvh - var(--site-header-h, 7.5rem) - 7rem)); min-height: 18rem; border-radius: 1rem; padding: .7rem .45rem .5rem; }
-          .media-col-center { grid-column: 1 / -1; height: min(30rem, calc(100dvh - var(--site-header-h, 7.5rem) - 6rem)); min-height: 23rem; }
+          .media-col { height: auto; min-height: 0; border-radius: 1rem; padding: .7rem .45rem .5rem; }
+          .media-col-center { grid-column: 1 / -1; height: auto; min-height: 0; }
           .media-head { min-height: 5.8rem; }
           .media-col-center .media-head { min-height: 7rem; }
-          .media-caption { font-size: .74rem; }
-          .media-links { padding-inline: .1rem; }
-          .media-row { min-height: 3rem; gap: .38rem; padding-inline: .08rem; }
-          .media-seal { width: 2rem; height: 2rem; }
-          .media-name { font-size: 12px; }
-          .media-line { font-size: 9px; }
+          .media-caption { font-size: .82rem; }
+          .media-links-frame { min-height: 0; flex: none; overflow: visible; }
+          .media-links { min-height: 0; flex: none; overflow: visible; overscroll-behavior: auto; padding: .55rem .1rem .75rem; scrollbar-width: none; }
+          .media-links::-webkit-scrollbar { display: none; }
+          .media-links-frame.has-more::after, .media-links-frame.has-top::before { display: none; }
+          .media-row { min-height: 3.1rem; gap: .4rem; padding-inline: .08rem; }
+          .media-seal { width: 2.1rem; height: 2.1rem; }
+          .media-name { font-size: 13px; }
+          .media-line { font-size: 10px; }
         }
       `}</style>
     </div>

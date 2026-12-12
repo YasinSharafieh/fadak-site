@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAdminSupabase } from "@/lib/admin-supabase";
 import { isAdminAuthenticated } from "@/lib/admin-session";
 import { ADMIN_CONTENT, type AdminContentField, type AdminContentKind, isAdminContentKind } from "@/lib/admin-content";
+import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 
 export const instant = false;
 
@@ -177,8 +178,18 @@ export default async function AdminContentPage({ searchParams }: Props) {
               <label htmlFor="hadith-text" className="mb-1 block text-sm font-bold">متن حدیث</label>
               <textarea id="hadith-text" name="text" defaultValue={String(hadith?.translation || "")} maxLength={4000} rows={6} required className="w-full rounded-xl border border-[#0e7c7b]/40 bg-black/30 px-4 py-3 text-white" />
             </div>
-            <button disabled={!db} className="btn-green min-h-11 rounded-xl px-6 py-2 font-bold disabled:opacity-50">ذخیرهٔ حدیث این روز</button>
+            <div className="flex flex-wrap gap-3">
+              <button disabled={!db} className="btn-green min-h-11 rounded-xl px-6 py-2 font-bold disabled:opacity-50">ذخیرهٔ حدیث این روز</button>
+            </div>
           </form>
+          {hadith && (
+            <form action="/api/admin/content" method="post" className="mt-3 border-t border-white/10 pt-4">
+              <input type="hidden" name="kind" value="hadith" />
+              <input type="hidden" name="intent" value="delete" />
+              <input type="hidden" name="day" value={day} />
+              <ConfirmSubmitButton disabled={!db} message="رکورد حدیث این روز از پایگاه داده حذف شود؟" className="min-h-11 rounded-xl border border-red-400/35 px-5 py-2 text-sm font-bold text-red-200 disabled:opacity-50">حذف رکورد این روز</ConfirmSubmitButton>
+            </form>
+          )}
         </section>
       ) : definition ? (
         <>
@@ -212,7 +223,24 @@ export default async function AdminContentPage({ searchParams }: Props) {
                       <span>{title}</span>
                       <span className="text-xs font-normal text-white/50">{subtitle}{recordId ? ` · ${recordId}` : ""}</span>
                     </summary>
-                    <div className="mt-5 border-t border-white/10 pt-5"><ContentForm kind={definition.kind} row={row} prefix={`edit-${definition.kind}-${recordId || index}`} page={pageNum} enabled={Boolean(db)} /></div>
+                    <div className="mt-5 border-t border-white/10 pt-5">
+                      <ContentForm kind={definition.kind} row={row} prefix={`edit-${definition.kind}-${recordId || index}`} page={pageNum} enabled={Boolean(db)} />
+                      {recordId && (
+                        <form action="/api/admin/content" method="post" className="mt-4 border-t border-white/10 pt-4">
+                          <input type="hidden" name="kind" value={definition.kind} />
+                          <input type="hidden" name="intent" value="delete" />
+                          <input type="hidden" name="id" value={recordId} />
+                          <input type="hidden" name="page" value={pageNum} />
+                          <ConfirmSubmitButton
+                            disabled={!db}
+                            message={definition.kind === "events"
+                              ? "این مراسم حذف شود؟ رکوردهای صوت/عکس/ویدیوی وابسته ممکن است با cascade از پایگاه داده حذف شوند؛ فایل‌های Storage جداگانه باقی می‌مانند."
+                              : "این رکورد از سایت و پایگاه داده حذف شود؟ فایل فیزیکی Storage خودکار پاک نمی‌شود."}
+                            className="min-h-11 rounded-xl border border-red-400/35 px-5 py-2 text-sm font-bold text-red-200 disabled:opacity-50"
+                          >حذف رکورد</ConfirmSubmitButton>
+                        </form>
+                      )}
+                    </div>
                   </details>
                 );
               })}

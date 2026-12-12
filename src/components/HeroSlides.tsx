@@ -37,9 +37,10 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
 
   useEffect(() => {
     if (paused || count < 2) return;
+    if (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
-    }, 6500);
+    }, 9000);
     return () => window.clearInterval(timer);
   }, [paused, count]);
 
@@ -52,6 +53,8 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
       dir="ltr"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onFocusCapture={() => setPaused(true)}
     >
       <div
         className="hero-slides-track flex transition-transform duration-700 ease-out"

@@ -27,9 +27,31 @@ export async function POST(req: Request) {
 
   const kind = String(form.get("kind") || "");
   const page = String(form.get("page") || "0").replace(/[^0-9]/g, "").slice(0, 6) || "0";
+  const intent = String(form.get("intent") || "save");
   const db = getAdminSupabase();
   if (!db) return NextResponse.json({ ok: false, error: "دسترسی امن دیتابیس مدیریت تنظیم نشده است." }, { status: 503 });
 
+  if (intent === "delete" && kind === "hadith") {
+    const day = String(form.get("day") || "").trim();
+    const parsedDay = new Date(`${day}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(parsedDay.getTime()) || parsedDay.toISOString().slice(0, 10) !== day) {
+      return redirectTo(req, { kind, error: "invalid" });
+    }
+    const { error } = await db.from("hadith_cache").delete().eq("day", day);
+    return redirectTo(req, { kind, day, [error ? "error" : "ok"]: error ? "save" : "1" });
+  }
+
+  if (intent === "delete") {
+    if (!isAdminContentKind(kind)) return NextResponse.json({ ok: false }, { status: 400 });
+    const id = String(form.get("id") || "").trim();
+    if (!UUID.test(id)) return redirectTo(req, { kind, page, error: "invalid" });
+    const definition = adminContentDefinition(kind);
+    const { data, error } = await db.from(definition.table).delete().eq("id", id).select("id").maybeSingle();
+    if (error || !data) return redirectTo(req, { kind, page, error: "save" });
+    return redirectTo(req, { kind, page, ok: "1" });
+  }
+
+  if (intent !== "save") return NextResponse.json({ ok: false }, { status: 400 });
   if (kind === "hadith") {
     try {
       const row = parseAdminHadithForm(form);

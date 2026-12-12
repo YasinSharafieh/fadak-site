@@ -11,7 +11,6 @@ const quickLinks: { href: string; label: string; icon: FadakIconName }[] = [
   { href: "/poems", label: "متن شعر", icon: "poem" },
   { href: "/reels", label: "ریلز فدک", icon: "reels" },
   { href: "/gallery", label: "گالری تصاویر", icon: "gallery" },
-  { href: "/collections", label: "مجموعه‌ها", icon: "collection" },
   { href: "/about-heyat", label: "حسینیه", icon: "mosque" },
   { href: "/about-taheri", label: "رسانه", icon: "media" },
 ];
@@ -28,7 +27,7 @@ export default function Footer() {
   return (
     <footer data-motion="fade" className="site-footer mt-16 border-t border-white/10 bg-black text-white">
       <div className="mx-auto max-w-7xl px-4 py-10 md:py-12">
-        <div className="footer-layout grid items-center gap-9 lg:grid-cols-[minmax(0,0.9fr)_minmax(15rem,0.9fr)_minmax(0,1.5fr)] lg:gap-8">
+        <div className="footer-layout grid items-center gap-9 lg:grid-cols-3 lg:gap-8">
           <section className="footer-info-card min-w-0">
             <h3 className="footer-heading"><span><FadakIcon name="mapPin" size={17} /></span>نشانی حسینیه</h3>
             <p className="footer-copy mt-3 text-sm leading-7">{fadakAddress}</p>

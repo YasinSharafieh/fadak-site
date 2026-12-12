@@ -96,10 +96,12 @@ export const ADMIN_CONTENT: AdminContentDefinition[] = [
     kind: "reels",
     table: "reels",
     label: "ریلزها",
-    description: "عنوان، پیوند ویدیو، تصویر روی جلد و مدت؛ کیفیت یا rendition دیگری در این فرم فرض نمی‌شود.",
+    description: "برای ریلز، نشانی نسخهٔ اصلی را وارد کنید و در صورت وجود، نسخه‌های کم‌حجمِ جداگانه را هم ثبت کنید. تغییر کیفیت به فایل واقعیِ ازپیش‌تبدیل‌شده نیاز دارد؛ سیستم URL اصلی را جعل یا دستکاری نمی‌کند.",
     fields: [
       { name: "title", label: "عنوان ریلز", required: true, maxLength: 180 },
-      { name: "video_url", label: "نشانی ویدیوی موجود", kind: "url", required: true, maxLength: 1500 },
+      { name: "video_url", label: "نشانی نسخهٔ اصلی", kind: "url", required: true, maxLength: 1500 },
+      { name: "video_url_medium", label: "نسخهٔ کم‌حجم متوسط (اختیاری)", kind: "url", maxLength: 1500, hint: "نسخهٔ MP4 جداگانه، مناسب اینترنت متوسط/3G؛ برای فعال‌شدن ستون‌ها یک بار supabase/reels-adaptive.sql را اجرا کنید." },
+      { name: "video_url_low", label: "نسخهٔ کم‌حجم (اختیاری)", kind: "url", maxLength: 1500, hint: "نسخهٔ MP4 جداگانه برای 2G یا صرفه‌جویی داده؛ اگر خالی باشد از نسخهٔ متوسط یا اصلی استفاده می‌شود." },
       { name: "cover_url", label: "نشانی تصویر روی جلد", kind: "url", maxLength: 1500 },
       { name: "duration", label: "مدت", maxLength: 30 },
     ],
@@ -145,6 +147,8 @@ export function parseAdminContentForm(kind: AdminContentKind, form: FormData) {
     const value = typeof raw === "string" ? raw.trim().slice(0, field.maxLength || 5000) : "";
     if (field.required && !value) throw new AdminContentValidationError("required");
     if (!value) {
+      // Keep optional adaptive columns out of writes until the migration is applied.
+      if (kind === "reels" && (field.name === "video_url_medium" || field.name === "video_url_low")) continue;
       row[field.name] = null;
       continue;
     }

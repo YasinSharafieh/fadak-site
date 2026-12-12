@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { ADMIN_COOKIE } from "@/lib/session";
 
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
@@ -68,6 +69,8 @@ export function isSameOriginAdminRequest(request: Request) {
 }
 
 export async function isAdminAuthenticated() {
+  // The session expiry check uses wall-clock time; defer it to the request, not prerender.
+  await connection();
   const jar = await cookies();
   return isValidAdminSessionValue(jar.get(ADMIN_COOKIE)?.value);
 }

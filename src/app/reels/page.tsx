@@ -14,6 +14,8 @@ type Reel = {
   video_url: string;
   cover_url?: string | null;
   duration?: string | null;
+  video_url_medium?: string | null;
+  video_url_low?: string | null;
   created_at?: string;
 };
 
@@ -43,10 +45,21 @@ function ratioFromRight(clientX: number, rect: DOMRect) {
   return clamp((rect.right - clientX) / rect.width, 0, 1);
 }
 
-function respectsDataSaver() {
-  if (typeof navigator === "undefined") return false;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return Boolean(connection?.saveData || connection?.effectiveType === "slow-2g" || connection?.effectiveType === "2g" || connection?.effectiveType === "3g");
+type NetworkTier = "low" | "medium" | "standard";
+
+function networkTier(): NetworkTier {
+  if (typeof navigator === "undefined") return "standard";
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number; addEventListener?: (type: "change", listener: () => void) => void; removeEventListener?: (type: "change", listener: () => void) => void } }).connection;
+  if (!connection) return "standard";
+  if (connection.saveData || connection.effectiveType === "slow-2g" || connection.effectiveType === "2g" || (connection.downlink && connection.downlink < 0.8)) return "low";
+  if (connection.effectiveType === "3g" || (connection.downlink && connection.downlink < 1.8)) return "medium";
+  return "standard";
+}
+
+function videoSource(reel: Reel, tier: NetworkTier) {
+  if (tier === "low") return reel.video_url_low || reel.video_url_medium || reel.video_url;
+  if (tier === "medium") return reel.video_url_medium || reel.video_url;
+  return reel.video_url;
 }
 
 function clock(seconds: number) {
@@ -92,6 +105,7 @@ export default function ReelsPage() {
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [respectDataSaver, setRespectDataSaver] = useState(false);
+  const [networkQuality, setNetworkQuality] = useState<NetworkTier>("standard");
   const [buffering, setBuffering] = useState(false);
   const [engage, setEngage] = useState<Record<string, Engage>>({});
   const [copiedId, setCopiedId] = useState("");
@@ -191,8 +205,10 @@ export default function ReelsPage() {
       } catch {
         /* نشست در دسترس نیست */
       }
-      const dataSaver = respectsDataSaver();
+      const tier = networkTier();
+      const dataSaver = tier !== "standard";
       setMuted(startMuted);
+      setNetworkQuality(tier);
       setRespectDataSaver(dataSaver);
       setPaused(dataSaver);
       setReels(rows);
@@ -203,6 +219,20 @@ export default function ReelsPage() {
     return () => {
       gone = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { addEventListener?: (type: "change", listener: () => void) => void; removeEventListener?: (type: "change", listener: () => void) => void } }).connection;
+    if (!connection?.addEventListener) return;
+    const updateNetwork = () => {
+      const tier = networkTier();
+      setNetworkQuality(tier);
+      const dataSaver = tier !== "standard";
+      setRespectDataSaver(dataSaver);
+      if (dataSaver) setPaused(true);
+    };
+    connection.addEventListener("change", updateNetwork);
+    return () => connection.removeEventListener?.("change", updateNetwork);
   }, []);
 
   useEffect(() => {
@@ -613,7 +643,7 @@ export default function ReelsPage() {
                     ref={(el) => {
                       videoRefs.current[at] = el;
                     }}
-                    src={live ? reel.video_url : undefined}
+                    src={live ? videoSource(reel, networkQuality) : undefined}
                     poster={live ? reel.cover_url || undefined : undefined}
                     className="reel-frame h-full w-full bg-black object-cover"
                     data-reel="1"

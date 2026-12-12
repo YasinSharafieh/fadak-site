@@ -560,6 +560,52 @@ async function provisionOwner(password: string) {
   return userId;
 }
 
+export async function createManualAccount(rawUsername: string, rawPassword: string, rawName = "", rawFamily = "") {
+  const username = normalizeUsername(rawUsername);
+  const password = rawPassword;
+  const name = rawName.trim() ? cleanLabel(rawName, 40) : "";
+  const family = rawFamily.trim() ? cleanLabel(rawFamily, 40) : "";
+  if (!accountsConfigured()) return { ok: false as const, error: "کلید امن سمت سرور Supabase تنظیم نشده است." };
+  if (!username) return { ok: false as const, error: "نام کاربری معتبر نیست." };
+  // This is an admin-created legacy account; the ordinary public signup policy remains unchanged.
+  if (password.length < 6 || password.length > 72) return { ok: false as const, error: "رمز عبور باید بین ۶ تا ۷۲ نویسه باشد." };
+  if (rawName.trim() && !name) return { ok: false as const, error: "نام معتبر نیست." };
+  if (rawFamily.trim() && !family) return { ok: false as const, error: "نام خانوادگی معتبر نیست." };
+
+  const reservation = randomBytes(16).toString("hex");
+  const path = usernamePath(username);
+  if (!(await claimIndex(path, reservation))) return { ok: false as const, error: "این نام کاربری قبلاً ثبت شده است." };
+  let userId = "";
+  try {
+    userId = await createAuthUser("", { username, name: name || "", family: family || "", city: "" }, password);
+    if (!(await confirmClaim(path, reservation, userId))) {
+      await releaseOwned(path, reservation, userId);
+      await deleteAuthUser(userId);
+      return { ok: false as const, error: "این نام کاربری قبلاً ثبت شده است." };
+    }
+    const profile = keptProfile(null, {
+      id: userId,
+      email: "",
+      phone: "",
+      name: name || "",
+      family: family || "",
+      city: "",
+      username,
+      passwordHash: hashPassword(password),
+      role: "user",
+      version: 1,
+      likes: [],
+      saves: [],
+    });
+    await writeJson(`profiles/${userId}.json`, profile);
+    return { ok: true as const, username, userId };
+  } catch {
+    await releaseOwned(path, reservation, userId);
+    if (userId) await deleteAuthUser(userId);
+    return { ok: false as const, error: "ساخت حساب انجام نشد؛ دسترسی Supabase Auth و Storage را بررسی کنید." };
+  }
+}
+
 export async function loginWithPassword(rawUsername: string, password: string) {
   const username = normalizeUsername(rawUsername);
   if (!username || !password) return { ok: false as const, error: "نام کاربری یا رمز عبور اشتباه است." };

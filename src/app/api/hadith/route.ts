@@ -117,14 +117,18 @@ function parseHadithlibWidget(source: string): DailyHadith | null {
   return { text, imam };
 }
 
-async function fetchRandomHadith() {
+async function fetchRandomHadith(day: string) {
   try {
-    const response = await fetch(widgetUrl(), {
+    const url = new URL(widgetUrl());
+    // Date in the cache key gives every Tehran day one stable random response across serverless instances.
+    url.searchParams.set("fadak_day", day);
+    const response = await fetch(url, {
       headers: {
         Accept: "text/javascript, application/javascript, */*;q=0.8",
         Referer: "https://www.hadithlib.com/hadithlibjs/add",
       },
-      cache: "no-store",
+      cache: "force-cache",
+      next: { revalidate: 31_536_000, tags: [`hadithlib:${day}`] },
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;
@@ -172,29 +176,31 @@ async function persistDay(
 }
 
 export async function GET() {
+  const day = tehranDate();
   const db = getAdminSupabase();
   if (!db) {
-    return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    // The site remains functional without a service-role key; Next's shared data cache keeps
+    // the random Hadithlib response fixed for this Tehran date, including across Vercel instances.
+    const random = await fetchRandomHadith(day);
+    if (!random) return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(random, { headers: { "Cache-Control": "no-store" } });
   }
 
-  const day = tehranDate();
   const existing = await readDay(db, day);
   if (existing.error) {
+    const random = await fetchRandomHadith(day);
+    if (random) return NextResponse.json(random, { headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const cached = cachedHadith(existing.row);
-  if (cached) {
-    return NextResponse.json(cached, { headers: { "Cache-Control": "no-store" } });
-  }
+  if (cached) return NextResponse.json(cached, { headers: { "Cache-Control": "no-store" } });
 
-  const random = await fetchRandomHadith();
-  if (!random) {
-    return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
-  }
+  const random = await fetchRandomHadith(day);
+  if (!random) return NextResponse.json({ ok: false }, { status: 502, headers: { "Cache-Control": "no-store" } });
   const saved = await persistDay(db, day, random, existing.row);
   const canonical = cachedHadith(saved);
-  if (!canonical) {
-    return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
-  }
-  return NextResponse.json(canonical, { headers: { "Cache-Control": "no-store" } });
+  if (canonical) return NextResponse.json(canonical, { headers: { "Cache-Control": "no-store" } });
+  // A database write failure must not blank the public homepage. The date-keyed cache still
+  // provides the same single daily item to readers; admin edits remain dependent on Supabase.
+  return NextResponse.json(random, { headers: { "Cache-Control": "no-store" } });
 }
