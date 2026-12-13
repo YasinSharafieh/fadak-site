@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { usePathname } from "next/navigation";
@@ -173,13 +174,29 @@ export default function Header() {
       <TodayDates />
       <div className="mx-auto max-w-7xl px-3 sm:px-4">
         <div className="site-header-main flex items-center justify-between gap-2 py-2 sm:gap-3 sm:py-2.5">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <Link href="/" onClick={closeMenus} className="flex min-w-0 shrink items-center" aria-label="فدک — خانه">
+          <div className="site-header-brand-group flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <Link href="/" onClick={closeMenus} className="site-header-brand-link flex min-w-0 shrink items-center" aria-label="فدک — خانه">
               <ThemeImage
                 darkSrc="/brand/fadak-wordmark.png"
                 lightSrc="/brand/fadak-wordmark-ink.png"
                 alt="فدک"
-                className="h-8 w-auto max-w-[5.2rem] object-contain min-[400px]:h-9 min-[400px]:max-w-[6.4rem] sm:h-11 sm:max-w-none lg:h-14"
+                className="h-8 w-auto max-w-[4.4rem] object-contain min-[400px]:h-9 min-[400px]:max-w-[6.4rem] sm:h-11 sm:max-w-none lg:h-14"
+              />
+            </Link>
+            <Link
+              href="/#daily-hadith"
+              onClick={closeMenus}
+              className="daily-hadith-header-link"
+              title="حدیث روز"
+              aria-label="رفتن به حدیث روز"
+            >
+              <Image
+                src="/brand/hadith-header-avatar.webp"
+                alt=""
+                width={512}
+                height={512}
+                sizes="(max-width: 399px) 44px, 56px"
+                className="daily-hadith-header-image"
               />
             </Link>
             <Link href="/" onClick={closeMenus} className="site-home-chip hidden h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 text-xs font-bold md:inline-flex lg:hidden" aria-label="خانه">
@@ -187,7 +204,7 @@ export default function Header() {
             </Link>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="site-header-actions flex shrink-0 items-center gap-1 sm:gap-1.5">
             <form onSubmit={handleSearch} className="hidden md:block">
               <label htmlFor="header-search" className="sr-only">جستجو</label>
               <div className="header-search-wrap relative">

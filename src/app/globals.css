@@ -319,6 +319,34 @@ html[data-theme="light"] .reel-shelf-card {
   pointer-events: none;
 }
 
+/* نوار پیشرفت اسکرول ثابت و سبک، مستقل از ارتفاع هدر و برای همه مسیرها. */
+.site-scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 45;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(20, 163, 162, 0.16);
+  pointer-events: none;
+}
+.site-scroll-progress__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: right center;
+  background: linear-gradient(270deg, #e8c766 0%, #14a3a2 58%, #52d6cd 100%);
+  box-shadow: 0 0 10px rgba(20, 163, 162, 0.45);
+  will-change: transform;
+}
+html[data-theme="light"] .site-scroll-progress {
+  background: rgba(14, 124, 123, 0.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-scroll-progress__fill { will-change: auto; }
+}
+
 /* تاریخ ریز داخل هدر. عدد روز داخل دایره با گرید وسط می‌نشیند. */
 .header-dates {
   display: flex;

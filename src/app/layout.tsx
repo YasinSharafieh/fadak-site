@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { VideoPlayerProvider } from "@/context/VideoPlayerContext";
 import GlobalVideoPlayer from "@/components/GlobalVideoPlayer";
 import ScrollToTop from "@/components/ScrollToTop";
+import ScrollProgress from "@/components/ScrollProgress";
 import { ThemeProvider } from "@/context/ThemeContext";
 import PageLoader from "@/components/PageLoader";
 import ScrollStage from "@/components/ScrollStage";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <PageLoader />
             <ScrollStage />
             <div className="site-shell">
+              <ScrollProgress />
               <Header />
               <main>{children}</main>
               <Footer />

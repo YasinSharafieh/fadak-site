@@ -29,7 +29,7 @@ export default function DailyHadithCard() {
   if (failed) return null;
 
   return (
-    <section data-motion="lift" className="home-panel home-hadith-panel" aria-label="حدیث روز">
+    <section id="daily-hadith" data-motion="lift" className="home-panel home-hadith-panel" aria-label="حدیث روز">
       <div className="home-section-heading">
         <h2 className="home-section-title">حدیث روز</h2>
       </div>
