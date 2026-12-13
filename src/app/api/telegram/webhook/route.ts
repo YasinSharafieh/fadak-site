@@ -22,8 +22,26 @@ type TelegramPost = {
   video?: TelegramMediaFile;
   document?: TelegramMediaFile;
 };
-type TelegramMessage = TelegramPost & { chat: { id: number }; forward_from?: unknown; forward_from_chat?: unknown };
-type TelegramUpdate = { channel_post?: TelegramPost; message?: TelegramMessage };
+type TelegramChat = { id: number; username?: string; type?: string };
+type TelegramChannelPost = TelegramPost & { chat?: TelegramChat };
+type TelegramMessage = TelegramPost & { chat: TelegramChat; forward_from?: unknown; forward_from_chat?: unknown };
+type TelegramUpdate = { channel_post?: TelegramChannelPost; message?: TelegramMessage };
+
+const DEFAULT_ALLOWED_TELEGRAM_CHANNELS = ["@fadakinfo_channel", "@hoseintaheri_telegram"];
+
+function isAllowedTelegramChannel(post: TelegramChannelPost) {
+  const configured = process.env.TELEGRAM_ALLOWED_CHANNELS;
+  const allowlist = (configured ? configured.split(",") : DEFAULT_ALLOWED_TELEGRAM_CHANNELS)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  const username = post.chat?.username?.replace(/^@/, "").toLowerCase();
+  const chatId = post.chat?.id == null ? "" : String(post.chat.id);
+
+  return allowlist.some((entry) => {
+    if (/^-?\d+$/.test(entry)) return entry === chatId;
+    return entry.replace(/^@/, "") === username;
+  });
+}
 
 // استخراج تاریخ شمسی از متن
 function extractDate(text: string): string | null {
@@ -315,6 +333,7 @@ export async function POST(req: Request) {
 
     const channelPost = update?.channel_post;
     if (channelPost) {
+      if (!isAllowedTelegramChannel(channelPost)) return NextResponse.json({ ok: true });
       await handlePost(channelPost);
       return NextResponse.json({ ok: true });
     }
