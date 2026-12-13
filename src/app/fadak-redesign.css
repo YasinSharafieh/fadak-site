@@ -26,6 +26,8 @@ html[data-theme="light"] {
   --fadak-border-strong: rgba(138, 109, 18, 0.28);
   --fadak-teal: #0b7775;
   --fadak-gold: #8a6d12;
+  --fadak-scrollbar-track: rgba(14, 124, 123, 0.14);
+  --fadak-scrollbar-thumb: #0b7775;
 }
 
 html { background: var(--fadak-page); }

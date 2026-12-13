@@ -26,6 +26,9 @@
   --fadak-green-light: #0e7c7b;
   --fadak-gold: #c9a227;
   --fadak-cream: #f5f5f5;
+  --fadak-scroll-progress-gradient: linear-gradient(270deg, #e8c766 0%, #14a3a2 58%, #52d6cd 100%);
+  --fadak-scrollbar-track: rgba(20, 163, 162, 0.16);
+  --fadak-scrollbar-thumb: #14a3a2;
   --font-vazirmatn: "Vazirmatn";
 }
 
@@ -35,6 +38,28 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-color: var(--fadak-scrollbar-thumb, #14a3a2) var(--fadak-scrollbar-track, rgba(20, 163, 162, 0.16));
+}
+html::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: var(--fadak-scrollbar-track, rgba(20, 163, 162, 0.16));
+}
+html::-webkit-scrollbar-thumb {
+  border: 2px solid var(--fadak-page, #090e0d);
+  border-radius: 999px;
+  background: var(--fadak-scroll-progress-gradient, linear-gradient(270deg, #e8c766 0%, #14a3a2 58%, #52d6cd 100%));
+}
+html::-webkit-scrollbar-thumb:hover { filter: brightness(1.12); }
+html::-webkit-scrollbar-corner { background: var(--fadak-page, #090e0d); }
+@supports selector(html::-webkit-scrollbar) {
+  html { scrollbar-color: auto; }
+}
+@supports not selector(html::-webkit-scrollbar) {
+  html { scrollbar-width: thin; }
 }
 
 body {
@@ -327,7 +352,7 @@ html[data-theme="light"] .reel-shelf-card {
   z-index: 45;
   height: 3px;
   overflow: hidden;
-  background: rgba(20, 163, 162, 0.16);
+  background: var(--fadak-scrollbar-track, rgba(20, 163, 162, 0.16));
   pointer-events: none;
 }
 .site-scroll-progress__fill {
@@ -336,12 +361,12 @@ html[data-theme="light"] .reel-shelf-card {
   height: 100%;
   transform: scaleX(var(--scroll-progress, 0));
   transform-origin: right center;
-  background: linear-gradient(270deg, #e8c766 0%, #14a3a2 58%, #52d6cd 100%);
+  background: var(--fadak-scroll-progress-gradient, linear-gradient(270deg, #e8c766 0%, #14a3a2 58%, #52d6cd 100%));
   box-shadow: 0 0 10px rgba(20, 163, 162, 0.45);
   will-change: transform;
 }
 html[data-theme="light"] .site-scroll-progress {
-  background: rgba(14, 124, 123, 0.14);
+  background: var(--fadak-scrollbar-track, rgba(14, 124, 123, 0.14));
 }
 @media (prefers-reduced-motion: reduce) {
   .site-scroll-progress__fill { will-change: auto; }
