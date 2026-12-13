@@ -333,6 +333,8 @@ export async function POST(req: Request) {
 
     const channelPost = update?.channel_post;
     if (channelPost) {
+      // Do not accept public channel payloads until Telegram's shared webhook secret is configured.
+      if (!webhookSecret) return NextResponse.json({ ok: true });
       if (!isAllowedTelegramChannel(channelPost)) return NextResponse.json({ ok: true });
       await handlePost(channelPost);
       return NextResponse.json({ ok: true });
