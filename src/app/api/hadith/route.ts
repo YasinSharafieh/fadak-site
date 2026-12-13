@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-supabase";
 import { supabase as publicSupabase } from "@/lib/supabase";
+import { normalizePersianOrthography } from "@/lib/persian-orthography.mjs";
 
 type CacheRow = {
   day: string;
@@ -34,8 +35,8 @@ function cachedHadith(row: CacheRow | null | undefined): DailyHadith | null {
       ? MANUAL_PREFIX
       : "";
   if (!prefix) return null;
-  const imam = row.source.slice(prefix.length).trim();
-  const text = row.translation.trim();
+  const imam = normalizePersianOrthography(row.source.slice(prefix.length));
+  const text = normalizePersianOrthography(row.translation);
   if (!imam || !text || imam.length > 240 || text.length > 4000) return null;
   return { text, imam };
 }
@@ -112,8 +113,8 @@ function parseHadithlibWidget(source: string): DailyHadith | null {
   if (!html) return null;
   const spans = [...html.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span\s*>/gi)];
   if (spans.length !== 2) return null;
-  const imam = decodeHtmlText(spans[0][1]).replace(/[:：]\s*$/, "").trim();
-  const text = decodeHtmlText(spans[1][1]);
+  const imam = normalizePersianOrthography(decodeHtmlText(spans[0][1]).replace(/[:：]\s*$/, ""));
+  const text = normalizePersianOrthography(decodeHtmlText(spans[1][1]));
   if (!imam || !text || imam.length > 240 || text.length > 4000) return null;
   return { text, imam };
 }
@@ -183,11 +184,13 @@ async function persistDay(
   hadith: DailyHadith,
   previous: CacheRow | null,
 ) {
+  const normalizedText = normalizePersianOrthography(hadith.text);
+  const normalizedImam = normalizePersianOrthography(hadith.imam);
   const row = {
     day,
-    text: hadith.text,
-    translation: hadith.text,
-    source: `${CACHE_PREFIX}${hadith.imam}`,
+    text: normalizedText,
+    translation: normalizedText,
+    source: `${CACHE_PREFIX}${normalizedImam}`,
   };
 
   if (!previous) {

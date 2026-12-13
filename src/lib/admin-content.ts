@@ -1,3 +1,5 @@
+import { normalizePersianOrthography } from "@/lib/persian-orthography.mjs";
+
 export type AdminContentKind = "events" | "audios" | "photos" | "videos" | "poems" | "reels";
 export type AdminContentFieldKind = "text" | "url" | "textarea" | "select";
 
@@ -169,8 +171,8 @@ export function parseAdminContentForm(kind: AdminContentKind, form: FormData) {
 
 export function parseAdminHadithForm(form: FormData) {
   const day = String(form.get("day") || "").trim();
-  const imam = String(form.get("imam") || "").trim().slice(0, 240);
-  const text = String(form.get("text") || "").trim().slice(0, 4000);
+  const imam = normalizePersianOrthography(String(form.get("imam") || "")).slice(0, 240);
+  const text = normalizePersianOrthography(String(form.get("text") || "")).slice(0, 4000);
   const parsedDay = new Date(`${day}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(parsedDay.getTime()) || parsedDay.toISOString().slice(0, 10) !== day) {
     throw new AdminContentValidationError("day");
