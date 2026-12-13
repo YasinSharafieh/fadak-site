@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-supabase";
 import { supabase } from "@/lib/supabase";
 import { englishCeremonySlug } from "@/lib/ceremony";
-import { ceremonyStatusForDate, comparePersianDates, ensurePersianYear, parsePersianDate } from "@/lib/jalali";
+import { ceremonyStatusForDate, comparePersianDates, ensurePersianYear, parsePersianDate, tehranJalaliDate } from "@/lib/jalali";
 
 type TelegramMediaFile = {
   file_id: string;
@@ -112,49 +112,59 @@ async function findOrCreateEvent(text: string): Promise<TelegramEvent | null> {
   const parsed = parseCeremony(text);
   const rawDate = parsed.dateFa || extractDate(text) || "";
   const eventDate = ensurePersianYear(rawDate);
-  const wanted = parsePersianDate(eventDate || text);
+  const wanted = parsePersianDate(eventDate);
 
-  if (wanted || rawDate) {
-    const rows = await datedEvents();
-    const match = rows.find((event) => {
-      const found = parsePersianDate(event.date_fa || "");
-      if (!wanted || !found || found.d !== wanted.d || found.m !== wanted.m) return false;
-      return !wanted.y || found.y === wanted.y;
-    });
-
-    if (match) {
-      const status = ceremonyStatusForDate(match.date_fa || eventDate);
-      if (status && status !== match.status) {
-        const { data: updated, error } = await db
-          .from("events")
-          .update({ status })
-          .eq("id", match.id)
-          .select()
-          .maybeSingle();
-        if (!error && updated) return updated as TelegramEvent;
-
-        // RLS does not allow public updates; this RPC changes only the date-derived status.
-        if (supabase) {
-          const { data: synced } = await supabase.rpc("sync_event_status_for", { p_event_id: match.id });
-          if (synced === "upcoming" || synced === "past") return { ...match, status: synced };
-        }
-      }
-      return { ...match, status: status || match.status };
-    }
-
-    const date_fa = eventDate || rawDate || text;
-    const status = ceremonyStatusForDate(date_fa) || "past";
-    const slug = englishCeremonySlug(date_fa);
-    const { data: created } = await db
-      .from("events")
-      .insert({ title: parsed.title, slug, date_fa, speaker: parsed.speaker, status, maddah: parsed.maddah, description: parsed.description })
-      .select()
-      .single();
-    return created as TelegramEvent | null;
-  }
+  // Only calendar announcements with an extractable Jalali date can create or match an event.
+  if (!wanted) return null;
 
   const rows = await datedEvents();
-  return rows[0] || null;
+  const sameDay = rows.filter((event) => {
+    const found = parsePersianDate(event.date_fa || "");
+    return Boolean(found && found.d === wanted.d && found.m === wanted.m);
+  });
+  const currentYear = tehranJalaliDate().jy;
+  const match = sameDay.find((event) => parsePersianDate(event.date_fa || "")?.y === wanted.y)
+    || (wanted.y === currentYear
+      ? sameDay.find((event) => !parsePersianDate(event.date_fa || "")?.y)
+      : undefined);
+
+  if (match) {
+    const status = ceremonyStatusForDate(eventDate);
+    const matchedDate = parsePersianDate(match.date_fa || "");
+    const needsYear = Boolean(matchedDate && !matchedDate.y);
+    if (status && (status !== match.status || needsYear)) {
+      const changes = { status, ...(needsYear ? { date_fa: eventDate } : {}) };
+      const { data: updated, error } = await db
+        .from("events")
+        .update(changes)
+        .eq("id", match.id)
+        .select()
+        .maybeSingle();
+      if (!error && updated) return updated as TelegramEvent;
+
+      // RLS blocks public updates; this narrow RPC may also add a missing year for the same calendar day.
+      if (supabase) {
+        const { data: synced } = await supabase.rpc("sync_event_for_date", {
+          p_event_id: match.id,
+          p_event_date_fa: eventDate,
+        });
+        if (synced === "upcoming" || synced === "past") {
+          return { ...match, ...(needsYear ? { date_fa: eventDate } : {}), status: synced };
+        }
+      }
+    }
+    return { ...match, ...(needsYear ? { date_fa: eventDate } : {}), status: status || match.status };
+  }
+
+  const date_fa = eventDate || rawDate || text;
+  const status = ceremonyStatusForDate(date_fa) || "past";
+  const slug = englishCeremonySlug(date_fa);
+  const { data: created } = await db
+    .from("events")
+    .insert({ title: parsed.title, slug, date_fa, speaker: parsed.speaker, status, maddah: parsed.maddah, description: parsed.description })
+    .select()
+    .single();
+  return created as TelegramEvent | null;
 }
 
 function contentTypeFor(ext: string) {
@@ -241,6 +251,10 @@ async function handlePost(post: TelegramPost) {
   let event: TelegramEvent | null = null;
   if (isEventText && text) {
     event = await findOrCreateEvent(text);
+    if (!event && hasMedia) {
+      const rows = await datedEvents();
+      event = rows[0] || null;
+    }
   } else if (hasMedia) {
     const rows = await datedEvents();
     event = rows[0] || null;
@@ -291,6 +305,11 @@ async function sendMessage(token: string, chatId: number, text: string) {
 
 export async function POST(req: Request) {
   try {
+    const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (webhookSecret && req.headers.get("x-telegram-bot-api-secret-token") !== webhookSecret) {
+      return NextResponse.json({ ok: false }, { status: 401 });
+    }
+
     const update = await req.json() as TelegramUpdate;
     const token = process.env.TELEGRAM_BOT_TOKEN;
 

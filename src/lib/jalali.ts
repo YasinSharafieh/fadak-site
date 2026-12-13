@@ -103,7 +103,9 @@ export function tehranJalaliDate(now = new Date()) {
 /** تاریخ مراسم در همان روز هم معتبر است؛ فقط تاریخ‌های پیش از امروز گذشته‌اند. */
 export function ceremonyStatusForDate(input: string, now = new Date()): "upcoming" | "past" | null {
   const event = parsePersianDate(input || "");
-  if (!event || event.d < 1 || event.d > 31 || event.m < 1 || event.m > 12) return null;
+  if (!event || event.d < 1 || event.m < 1 || event.m > 12) return null;
+  const maxDay = event.m <= 6 ? 31 : 30;
+  if (event.d > maxDay) return null;
   const today = tehranJalaliDate(now);
   const year = event.y || today.jy;
   const eventKey = year * 10_000 + event.m * 100 + event.d;
