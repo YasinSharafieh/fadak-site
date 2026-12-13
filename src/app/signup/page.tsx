@@ -2,15 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import ThemeImage from "@/components/ThemeImage";
 import FadakIcon from "@/components/FadakIcon";
+import { safeInternalHref } from "@/lib/account-safety.mjs";
 
 function safeNext() {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "";
+  if (!next) return "";
+  const safe = safeInternalHref(next);
+  return safe === "/" && next !== "/" ? "" : safe;
 }
 
 export default function SignupPage() {
+  const router = useRouter();
   const [step, setStep] = useState<"email" | "code" | "account">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -89,7 +94,7 @@ export default function SignupPage() {
         setError(data.error || "ثبت‌نام انجام نشد.");
         return;
       }
-      window.location.href = safeNext() || "/account";
+      router.push(safeNext() || "/account");
     } catch {
       setError("ارتباط برقرار نشد. کمی بعد دوباره تلاش کنید.");
     } finally {
@@ -186,6 +191,7 @@ export default function SignupPage() {
                 type="password"
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={72}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-white"
@@ -197,6 +203,7 @@ export default function SignupPage() {
                 type="password"
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={72}
                 value={again}
                 onChange={(e) => setAgain(e.target.value)}
                 className="w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-white"

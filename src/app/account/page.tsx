@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { rememberEngage } from "@/components/EngageBar";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { displayIranMobile } from "@/lib/phone";
@@ -19,89 +20,142 @@ type User = {
 type Saved = { key: string; title: string; href: string; thumb?: string };
 
 export default function AccountPage() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [items, setItems] = useState<Saved[]>([]);
   const [name, setName] = useState("");
   const [family, setFamily] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [loading, setLoading] = useState(true);
   const [durable, setDurable] = useState(true);
-
-  useEffect(() => {
-    async function load() {
-      const me = await fetch("/api/auth/me", { cache: "no-store" });
-      const who = await me.json();
-      if (!who.user) {
-        window.location.href = "/login?next=/account";
-        return;
-      }
-      applyUser(who.user);
-      setDurable(who.durable !== false);
-      const res = await fetch("/api/account/favorites", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user?.id) {
-          applyUser({
-            ...data.user,
-            name: data.user.name || who.user.name || "",
-            family: data.user.family || who.user.family || "",
-            city: data.user.city || who.user.city || "",
-          });
-        }
-        setItems(data.items || []);
-      }
-      setLoading(false);
-    }
-    load();
-  }, []);
-
-  function applyUser(next: User) {
+  const applyUser = useCallback((next: User) => {
     setUser(next);
     setName(next.name || "");
     setFamily(next.family || "");
-  }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const me = await fetch("/api/auth/me", { cache: "no-store" });
+        const who = await me.json();
+        if (!me.ok || !who.user) {
+          router.replace("/login?next=/account");
+          return;
+        }
+        if (!active) return;
+        applyUser(who.user);
+        setDurable(who.durable !== false);
+        const res = await fetch("/api/account/favorites", { cache: "no-store" });
+        if (res.status === 401) {
+          router.replace("/login?next=/account");
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user?.id) {
+            applyUser({
+              ...data.user,
+              name: data.user.name || who.user.name || "",
+              family: data.user.family || who.user.family || "",
+              city: data.user.city || who.user.city || "",
+            });
+          }
+          setItems(Array.isArray(data.items) ? data.items : []);
+        } else {
+          setNotice("علاقه‌مندی‌ها بارگذاری نشدند؛ دوباره تلاش کنید.");
+        }
+      } catch {
+        if (active) router.replace("/login?next=/account");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [applyUser, router]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setNotice("");
-    const res = await fetch("/api/auth/profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, family }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (!res.ok || !data.user?.name || !data.user?.family) {
-      setNotice(data.error || "ذخیره انجام نشد.");
-      return;
+    try {
+      const res = await fetch("/api/auth/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, family }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.user?.name || !data.user?.family) {
+        setNotice(data.error || "ذخیره انجام نشد.");
+        return;
+      }
+      applyUser(data.user);
+    } catch {
+      setNotice("ارتباط برقرار نشد؛ اطلاعات هنوز ذخیره نشده‌اند.");
+    } finally {
+      setSaving(false);
     }
-    applyUser(data.user);
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/";
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setNotice("");
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        setNotice("خروج انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      router.replace("/");
+    } catch {
+      setNotice("ارتباط برقرار نشد؛ خروج از حساب تایید نشد.");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   async function removeItem(key: string) {
     const previous = items;
+    setNotice("");
     setItems((list) => list.filter((item) => item.key !== key));
-    const res = await fetch(`/api/account/favorites?key=${encodeURIComponent(key)}`, { method: "DELETE" });
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/account/favorites?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      if (!res.ok) {
+        setItems(previous);
+        setNotice("حذف انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      const data = await res.json();
+      if (Array.isArray(data.items)) setItems(data.items);
+      const [type, id] = key.split(":");
+      if (type && id) rememberEngage(type, id, { saved: false });
+    } catch {
       setItems(previous);
-      return;
+      setNotice("ارتباط برقرار نشد؛ علاقه‌مندی شما همچنان ذخیره است.");
     }
-    const data = await res.json();
-    if (Array.isArray(data.items)) setItems(data.items);
-    const [type, id] = key.split(":");
-    if (type && id) rememberEngage(type, id, { saved: false });
   }
 
   async function reenter() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login?next=/account";
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setNotice("");
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        setNotice("خروج امن انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      router.replace("/login?next=/account");
+    } catch {
+      setNotice("ارتباط برقرار نشد؛ خروج از حساب تایید نشد.");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   if (loading) return <SectionSkeleton kind="account" />;
@@ -127,16 +181,17 @@ export default function AccountPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {user.role === "admin" && <Link href="/admin" className="rounded-full border border-[#c9a227]/50 px-4 py-2 text-sm text-[#c9a227]">مدیریت</Link>}
-          <button onClick={logout} className="rounded-full border border-white/15 px-4 py-2 text-sm hover:border-red-400 hover:text-red-300">خروج</button>
+          <button disabled={loggingOut} onClick={logout} className="rounded-full border border-white/15 px-4 py-2 text-sm hover:border-red-400 hover:text-red-300 disabled:opacity-50">{loggingOut ? "در حال خروج..." : "خروج"}</button>
         </div>
       </div>
+      {notice && <p role="alert" className="mt-4 rounded-2xl border border-red-400/30 bg-red-950/20 p-3 text-sm text-red-200">{notice}</p>}
 
       <section data-motion="rise" className="mt-8 rounded-3xl border border-[#c9a227]/30 bg-[#111] p-6">
         <h2 className="text-lg font-extrabold">اطلاعات من</h2>
         {!durable ? (
           <div className="mt-4">
             <p className="text-sm leading-7 text-white/75">برای اینکه نام، لایک و ذخیره‌ها روی همین حساب بمانند و با خروج نپرند، یک بار دوباره وارد شوید.</p>
-            <button type="button" onClick={reenter} className="btn-green mt-4 rounded-full px-6 py-2.5 text-sm">ورود دوباره</button>
+            <button type="button" disabled={loggingOut} onClick={reenter} className="btn-green mt-4 rounded-full px-6 py-2.5 text-sm disabled:opacity-50">{loggingOut ? "در حال خروج..." : "ورود دوباره"}</button>
           </div>
         ) : profileReady ? (
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -156,7 +211,6 @@ export default function AccountPage() {
             </label>
             <div className="sm:col-span-2">
               <button disabled={saving} className="btn-green rounded-full px-6 py-2.5 text-sm">{saving ? "در حال ذخیره..." : "ذخیره اطلاعات"}</button>
-              {notice && <p className="mt-3 text-sm text-red-300">{notice}</p>}
             </div>
           </form>
         )}

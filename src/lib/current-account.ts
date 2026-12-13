@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-import { userById, userFromToken, userIdByUsername } from "@/lib/account-store";
-import { IDENTITY_COOKIE, SESSION_COOKIE, decodeIdentity, identityFresh } from "@/lib/session";
+import { userFromToken } from "@/lib/account-store";
+import { SESSION_COOKIE } from "@/lib/session";
 
 function readCookie(header: string | null | undefined, name: string) {
   if (!header) return undefined;
@@ -16,19 +16,13 @@ function readCookie(header: string | null | undefined, name: string) {
   return undefined;
 }
 
-export async function accountFromCookies(session: string | undefined, identityRaw: string | undefined) {
-  const fromSession = await userFromToken(session);
-  if (fromSession) return fromSession;
-  const identity = decodeIdentity(identityRaw);
-  if (!identity || !identityFresh(identity)) return null;
-  const id = await userIdByUsername(identity.username);
-  if (!id) return null;
-  return userById(id);
+/** Only the opaque server-validated session grants account access; identity is display-only. */
+export async function accountFromCookies(session: string | undefined) {
+  return userFromToken(session);
 }
 
 export async function signedInAccount(cookieHeader?: string | null) {
   const jar = await cookies();
   const session = jar.get(SESSION_COOKIE)?.value || readCookie(cookieHeader, SESSION_COOKIE);
-  const identity = jar.get(IDENTITY_COOKIE)?.value || readCookie(cookieHeader, IDENTITY_COOKIE);
-  return accountFromCookies(session, identity);
+  return accountFromCookies(session);
 }

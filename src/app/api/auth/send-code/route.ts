@@ -1,12 +1,20 @@
 import { NextResponse } from "next/server";
 import { accountsConfigured } from "@/lib/account-store";
-import { sendEmailOtp } from "@/lib/email-otp";
+import { emailSignupEnabled, sendEmailOtp } from "@/lib/email-otp";
+import { isSameOriginRequest, markNoStore, readJsonObject } from "@/lib/account-request";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
+  if (!isSameOriginRequest(req)) return markNoStore(NextResponse.json({ ok: false }, { status: 403 }));
+  const parsed = await readJsonObject(req, 2_048);
+  if (!parsed.ok) return markNoStore(NextResponse.json({ ok: false }, { status: parsed.status }));
   if (!accountsConfigured()) {
-    return NextResponse.json({ ok: false, error: "ثبت‌نام ایمیلی در این محیط به تنظیم امن حساب‌ها نیاز دارد." }, { status: 503 });
+    return markNoStore(NextResponse.json({ ok: false, error: "ثبت‌نام ایمیلی در این محیط به تنظیم امن حساب‌ها نیاز دارد." }, { status: 503 }));
   }
-  const result = await sendEmailOtp(String(body.email || ""));
-  return NextResponse.json(result, { status: result.ok ? 200 : 400 });
+  if (!emailSignupEnabled()) {
+    return markNoStore(NextResponse.json({ ok: false, error: "ثبت‌نام عمومی تا راه‌اندازی سرویس ایمیل فعال نیست." }, { status: 503 }));
+  }
+
+  const email = typeof parsed.value.email === "string" ? parsed.value.email : "";
+  const result = await sendEmailOtp(email);
+  return markNoStore(NextResponse.json(result, { status: result.ok ? 200 : 400 }));
 }

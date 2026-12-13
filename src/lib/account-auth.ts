@@ -3,10 +3,9 @@ import { createHash } from "node:crypto";
 import { accountEmailByUsername } from "@/lib/account-store";
 import type { AccountUser } from "@/lib/account-store";
 import type { EngageBox, SavedItem } from "@/lib/engage-box";
+import { isValidEngagementKey, safeEngagementLikes, safeSavedItems } from "@/lib/account-safety.mjs";
 
 const LEDGER_EMAIL = "fadak-counts@users.fadak.invalid";
-const LIKE_CAP = 400;
-const SAVE_CAP = 80;
 
 export type CloudSession = {
   accessToken: string;
@@ -77,27 +76,21 @@ function tokenExp(token: string | undefined) {
 }
 
 function asSaves(value: unknown): SavedItem[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((item): item is SavedItem => Boolean(item) && typeof item.key === "string" && typeof item.href === "string")
-    .slice(-SAVE_CAP)
-    .map((item) => ({
-      key: item.key.slice(0, 80),
-      title: String(item.title || "بدون عنوان").slice(0, 180),
-      href: item.href.startsWith("/") ? item.href.slice(0, 240) : "/",
-      thumb: item.thumb ? String(item.thumb).slice(0, 400) : undefined,
-    }));
+  // Preserve every valid account save; do not silently truncate a user's list while reading it.
+  return safeSavedItems(value);
 }
 
 function asLikes(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.filter((key): key is string => typeof key === "string" && /^(video|audio|reel|poem):[A-Za-z0-9_-]+$/.test(key)).slice(-LIKE_CAP);
+  return safeEngagementLikes(value);
 }
 
 function accountFromAuth(raw: AuthUser | undefined, fallbackUsername = ""): CloudSession["user"] & { likes: string[]; saves: SavedItem[] } {
   const meta = raw?.user_metadata || {};
   const emailName = String(raw?.email || "").split("@")[0] || "";
-  const username = normalizeUsername(String(meta.username || fallbackUsername || emailName)) || fallbackUsername || emailName;
+  const username = normalizeUsername(fallbackUsername)
+    || normalizeUsername(String(meta.username || emailName))
+    || fallbackUsername
+    || emailName;
   const role = raw?.app_metadata?.role === "admin" ? "admin" : "user";
   return {
     id: String(raw?.id || ""),
@@ -135,9 +128,13 @@ async function passwordGrant(email: string, password: string, fallbackUsername =
     body: JSON.stringify({ email, password }),
   });
   if (!res?.ok) return null;
-  const data = (await res.json()) as { access_token?: string; refresh_token?: string; user?: AuthUser };
-  if (!data.access_token || !data.refresh_token) return null;
-  return sessionFromToken(data.access_token, data.refresh_token, data.user, fallbackUsername);
+  try {
+    const data = (await res.json()) as { access_token?: string; refresh_token?: string; user?: AuthUser };
+    if (!data.access_token || !data.refresh_token) return null;
+    return sessionFromToken(data.access_token, data.refresh_token, data.user, fallbackUsername);
+  } catch {
+    return null;
+  }
 }
 
 export async function signInUsername(rawUsername: string, password: string) {
@@ -154,29 +151,59 @@ async function refreshGrant(refreshToken: string) {
     body: JSON.stringify({ refresh_token: refreshToken }),
   });
   if (!res?.ok) return null;
-  const data = (await res.json()) as { access_token?: string; refresh_token?: string; user?: AuthUser };
-  if (!data.access_token || !data.refresh_token) return null;
-  return { accessToken: data.access_token, refreshToken: data.refresh_token, raw: data.user };
+  try {
+    const data = (await res.json()) as { access_token?: string; refresh_token?: string; user?: AuthUser };
+    if (!data.access_token || !data.refresh_token) return null;
+    return { accessToken: data.access_token, refreshToken: data.refresh_token, raw: data.user };
+  } catch {
+    return null;
+  }
 }
 
 async function readAuthUser(accessToken: string) {
   const res = await authFetch("/auth/v1/user", { headers: authHeaders(accessToken) });
   if (!res?.ok) return null;
-  return (await res.json()) as AuthUser;
+  try {
+    const user = (await res.json()) as AuthUser;
+    return user?.id ? user : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function cloudFromCookies(access: string | undefined, refresh: string | undefined) {
   if (!cloudAuthConfigured()) return null;
-  if (access && tokenExp(access) > Math.floor(Date.now() / 1000) + 45) {
-    const raw = await readAuthUser(access);
-    if (raw?.id) return sessionFromToken(access, refresh || "", raw);
+  try {
+    if (access && tokenExp(access) > Math.floor(Date.now() / 1000) + 45) {
+      const raw = await readAuthUser(access);
+      if (raw?.id) return sessionFromToken(access, refresh || "", raw);
+    }
+    if (!refresh) return null;
+    const next = await refreshGrant(refresh);
+    if (!next) return null;
+    const raw = next.raw?.id ? next.raw : await readAuthUser(next.accessToken);
+    if (!raw?.id) return null;
+    return sessionFromToken(next.accessToken, next.refreshToken, raw);
+  } catch {
+    return null;
   }
-  if (!refresh) return null;
-  const next = await refreshGrant(refresh);
-  if (!next) return null;
-  const raw = next.raw?.id ? next.raw : await readAuthUser(next.accessToken);
-  if (!raw?.id) return null;
-  return sessionFromToken(next.accessToken, next.refreshToken, raw);
+}
+
+const cloudEngagementQueues = new Map<string, Promise<void>>();
+
+async function withCloudEngagementLock<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  const previous = cloudEngagementQueues.get(userId) || Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  const tail = previous.catch(() => {}).then(() => current);
+  cloudEngagementQueues.set(userId, tail);
+  await previous.catch(() => {});
+  try {
+    return await work();
+  } finally {
+    release();
+    if (cloudEngagementQueues.get(userId) === tail) cloudEngagementQueues.delete(userId);
+  }
 }
 
 async function updateMeta(accessToken: string, data: Record<string, unknown>) {
@@ -186,7 +213,20 @@ async function updateMeta(accessToken: string, data: Record<string, unknown>) {
     body: JSON.stringify({ data }),
   });
   if (!res?.ok) return null;
-  return (await res.json()) as AuthUser;
+  try {
+    const user = (await res.json()) as AuthUser;
+    return user?.id ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshEngagement(session: CloudSession) {
+  const raw = await readAuthUser(session.accessToken);
+  if (!raw?.id || raw.id !== session.user.id) return false;
+  if (Array.isArray(raw.user_metadata?.likes)) session.likes = asLikes(raw.user_metadata.likes);
+  if (Array.isArray(raw.user_metadata?.saves)) session.saves = asSaves(raw.user_metadata.saves);
+  return true;
 }
 
 export async function saveCloudProfile(session: CloudSession, name: string, family: string) {
@@ -198,40 +238,43 @@ export async function saveCloudProfile(session: CloudSession, name: string, fami
     city: session.user.city || "",
   });
   if (!raw?.id) return null;
-  return sessionFromToken(session.accessToken, session.refreshToken, raw, session.user.username);
+  const next = sessionFromToken(session.accessToken, session.refreshToken, raw, session.user.username);
+  if (!Array.isArray(raw.user_metadata?.likes)) next.likes = [...session.likes];
+  if (!Array.isArray(raw.user_metadata?.saves)) next.saves = [...session.saves];
+  return next;
 }
 
 export async function absorbCloud(session: CloudSession, box: EngageBox) {
   if (!box.likes.length && !box.saves.length) return false;
-  const likes = [...session.likes];
-  const saves = [...session.saves];
-  const added: string[] = [];
-  for (const key of box.likes) {
-    if (!likes.includes(key)) {
-      likes.push(key);
-      added.push(key);
+  return withCloudEngagementLock(session.user.id, async () => {
+    if (!(await refreshEngagement(session))) return false;
+    const likes = [...session.likes];
+    const saves = [...session.saves];
+    const added: string[] = [];
+    let savesChanged = false;
+    for (const key of new Set(box.likes.filter(isValidEngagementKey))) {
+      if (!likes.includes(key)) {
+        likes.push(key);
+        added.push(key);
+      }
     }
-  }
-  for (const item of box.saves) {
-    if (!item?.key || saves.some((saved) => saved.key === item.key)) continue;
-    saves.push({
-      key: item.key,
-      title: item.title || "بدون عنوان",
-      href: item.href?.startsWith("/") ? item.href : "/",
-      thumb: item.thumb,
+    for (const item of asSaves(box.saves)) {
+      if (saves.some((saved) => saved.key === item.key)) continue;
+      saves.push(item);
+      savesChanged = true;
+    }
+    if (!added.length && !savesChanged) return true;
+    const raw = await updateMeta(session.accessToken, {
+      username: session.user.username,
+      likes,
+      saves,
     });
-  }
-  if (!added.length && saves.length === session.saves.length) return false;
-  const raw = await updateMeta(session.accessToken, {
-    username: session.user.username,
-    likes: likes.slice(-LIKE_CAP),
-    saves: saves.slice(-SAVE_CAP),
+    if (!raw?.id || raw.id !== session.user.id) return false;
+    session.likes = asLikes(raw.user_metadata?.likes ?? likes);
+    session.saves = asSaves(raw.user_metadata?.saves ?? saves);
+    for (const key of added) await adjustCount(key, 1);
+    return true;
   });
-  if (!raw?.id) return false;
-  session.likes = asLikes(raw.user_metadata?.likes);
-  session.saves = asSaves(raw.user_metadata?.saves);
-  for (const key of added) await adjustCount(key, 1);
-  return true;
 }
 
 export async function toggleCloudEngage(
@@ -239,48 +282,69 @@ export async function toggleCloudEngage(
   key: string,
   action: "like" | "save",
   meta: SavedItem,
+  desired?: boolean,
 ) {
-  const likes = [...session.likes];
-  const saves = [...session.saves];
-  let delta = 0;
-  if (action === "like") {
-    if (likes.includes(key)) {
-      likes.splice(likes.indexOf(key), 1);
-      delta = -1;
+  if (!isValidEngagementKey(key)) return null;
+  return withCloudEngagementLock(session.user.id, async () => {
+    if (!(await refreshEngagement(session))) return null;
+    const likes = [...session.likes];
+    const saves = [...session.saves];
+    let delta = 0;
+    if (action === "like") {
+      const shouldLike = typeof desired === "boolean" ? desired : !likes.includes(key);
+      const index = likes.indexOf(key);
+      if (shouldLike && index < 0) {
+        likes.push(key);
+        delta = 1;
+      } else if (!shouldLike && index >= 0) {
+        likes.splice(index, 1);
+        delta = -1;
+      }
     } else {
-      likes.push(key);
-      delta = 1;
+      const index = saves.findIndex((item) => item.key === key);
+      const shouldSave = typeof desired === "boolean" ? desired : index < 0;
+      if (shouldSave && index < 0) {
+        const item = asSaves([{ ...meta, key }])[0];
+        if (item) saves.push(item);
+      } else if (!shouldSave && index >= 0) {
+        saves.splice(index, 1);
+      }
     }
-  } else if (saves.some((item) => item.key === key)) {
-    saves.splice(saves.findIndex((item) => item.key === key), 1);
-  } else {
-    saves.push(meta);
-  }
-  const raw = await updateMeta(session.accessToken, {
-    username: session.user.username,
-    likes: likes.slice(-LIKE_CAP),
-    saves: saves.slice(-SAVE_CAP),
+    const changed = delta !== 0 || saves.length !== session.saves.length;
+    if (changed) {
+      const raw = await updateMeta(session.accessToken, {
+        username: session.user.username,
+        likes,
+        saves,
+      });
+      if (!raw?.id || raw.id !== session.user.id) return null;
+      session.likes = asLikes(raw.user_metadata?.likes ?? likes);
+      session.saves = asSaves(raw.user_metadata?.saves ?? saves);
+    }
+    const count = delta === 0 ? await readCount(key) : await adjustCount(key, delta);
+    return {
+      count,
+      liked: session.likes.includes(key),
+      saved: session.saves.some((item) => item.key === key),
+      likes: session.likes,
+      saves: session.saves,
+    };
   });
-  if (!raw?.id) return null;
-  const count = delta === 0 ? await readCount(key) : await adjustCount(key, delta);
-  return {
-    count,
-    liked: likes.includes(key),
-    saved: saves.some((item) => item.key === key),
-    likes,
-    saves,
-  };
 }
 
 export async function removeCloudSave(session: CloudSession, key: string) {
-  if (!/^(video|audio|reel|poem):[A-Za-z0-9_-]+$/.test(key)) return null;
-  const saves = session.saves.filter((item) => item.key !== key);
-  const raw = await updateMeta(session.accessToken, {
-    username: session.user.username,
-    saves,
+  if (!isValidEngagementKey(key)) return null;
+  return withCloudEngagementLock(session.user.id, async () => {
+    if (!(await refreshEngagement(session))) return null;
+    const saves = session.saves.filter((item) => item.key !== key);
+    const raw = await updateMeta(session.accessToken, {
+      username: session.user.username,
+      saves,
+    });
+    if (!raw?.id || raw.id !== session.user.id) return null;
+    session.saves = asSaves(raw.user_metadata?.saves ?? saves);
+    return session.saves;
   });
-  if (!raw?.id) return null;
-  return asSaves(raw.user_metadata?.saves);
 }
 
 let countsCache: { at: number; items: Record<string, number> } | null = null;

@@ -123,6 +123,7 @@ export default function ReelsPage() {
   const moving = useRef(false);
   const seeking = useRef(false);
   const lastTap = useRef(0);
+  const engagementBusy = useRef(false);
   const playingBeforeTap = useRef(false);
   const placed = useRef(false);
   const left = useRef(false);
@@ -549,29 +550,45 @@ export default function ReelsPage() {
   }
 
   async function act(id: string, action: "like" | "save") {
+    if (engagementBusy.current) return null;
+    engagementBusy.current = true;
     const reel = reels.find((item) => item.id === id);
-    const res = await fetch("/api/engage", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "reel",
-        id,
-        action,
-        title: reel?.title || "ریلز",
-        href: `/reels#${id}`,
-        thumb: reel?.cover_url || "",
-      }),
-    });
-    if (res.status === 401) {
-      router.push(`/login?next=${encodeURIComponent(`/reels#${id}`)}`);
+    const current = engage[id] || { count: 0, liked: false, saved: false };
+    const desired = action === "like" ? !current.liked : !current.saved;
+    try {
+      const res = await fetch("/api/engage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "reel",
+          id,
+          action,
+          desired,
+          title: reel?.title || "ریلز",
+          href: `/reels#${id}`,
+          thumb: reel?.cover_url || "",
+        }),
+      });
+      if (res.status === 401) {
+        router.push(`/login?next=${encodeURIComponent(`/reels#${id}`)}`);
+        return null;
+      }
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null) as { count?: unknown; liked?: unknown; saved?: unknown } | null;
+      if (!data) return null;
+      const next = {
+        count: typeof data.count === "number" && Number.isFinite(data.count) ? data.count : current.count,
+        liked: typeof data.liked === "boolean" ? data.liked : current.liked,
+        saved: typeof data.saved === "boolean" ? data.saved : current.saved,
+      };
+      setEngage((prev) => ({ ...prev, [id]: next }));
+      rememberEngage("reel", id, next);
+      return next;
+    } catch {
       return null;
+    } finally {
+      engagementBusy.current = false;
     }
-    if (!res.ok) return null;
-    const data = await res.json();
-    const next = { count: data.count || 0, liked: Boolean(data.liked), saved: Boolean(data.saved) };
-    setEngage((prev) => ({ ...prev, [id]: next }));
-    rememberEngage("reel", id, next);
-    return next;
   }
 
   function onVideoClick(id: string, now: number) {

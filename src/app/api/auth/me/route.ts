@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { absorbCloud, cloudFromCookies, saveCloudProfile } from "@/lib/account-auth";
-import { absorbBox, destroySession, touchSession, userById, userFromToken, userIdByUsername } from "@/lib/account-store";
+import { absorbBox, destroySession, normalizeUsername, touchSession, updateProfile, userFromToken } from "@/lib/account-store";
+import { clearBoxCookie, clearProfileCookie } from "@/lib/auth-cookies";
 import { BOX_COOKIE, decodeBox } from "@/lib/engage-box";
 import {
   ACCESS_COOKIE,
@@ -10,67 +11,93 @@ import {
   PROFILE_COOKIE,
   REFRESH_COOKIE,
   SESSION_COOKIE,
-  decodeIdentity,
   decodeSavedProfile,
   encodeIdentity,
   identityCookieOptions,
-  identityFresh,
   sessionCookieOptions,
   type Identity,
 } from "@/lib/session";
 import { isValidAdminSessionValue } from "@/lib/admin-session";
-
-function clearAuth(res: NextResponse) {
-  const dead = { httpOnly: true, path: "/", maxAge: 0 };
-  res.cookies.set(IDENTITY_COOKIE, "", dead);
-  res.cookies.set(SESSION_COOKIE, "", dead);
-  res.cookies.set(ADMIN_COOKIE, "", dead);
-  res.cookies.set(BOX_COOKIE, "", dead);
-  res.cookies.set(PROFILE_COOKIE, "", dead);
-  res.cookies.set(ACCESS_COOKIE, "", dead);
-  res.cookies.set(REFRESH_COOKIE, "", dead);
-}
+import { markNoStore } from "@/lib/account-request";
+import { engagementBoxBelongsTo } from "@/lib/account-safety.mjs";
 
 export async function GET() {
   const jar = await cookies();
   const now = Date.now();
   const token = jar.get(SESSION_COOKIE)?.value;
   const adminAuthenticated = isValidAdminSessionValue(jar.get(ADMIN_COOKIE)?.value, now);
-  const identity = decodeIdentity(jar.get(IDENTITY_COOKIE)?.value);
+  const access = jar.get(ACCESS_COOKIE)?.value;
+  const refresh = jar.get(REFRESH_COOKIE)?.value;
 
-  if (!adminAuthenticated && identity && !identityFresh(identity, now)) {
-    await destroySession(token);
-    const res = NextResponse.json({ user: null, durable: false });
-    clearAuth(res);
-    res.headers.set("Cache-Control", "no-store");
-    return res;
+  const [cloudCandidate, storedCandidate] = await Promise.all([
+    adminAuthenticated ? Promise.resolve(null) : cloudFromCookies(access, refresh),
+    adminAuthenticated ? Promise.resolve(null) : userFromToken(token),
+  ]);
+  let cloud = cloudCandidate;
+  let stored = storedCandidate;
+  let clearStoredSession = false;
+  const incompatibleSessions = Boolean(cloud && stored && cloud.user.id !== stored.id);
+
+  if (incompatibleSessions) {
+    // A stale second credential must not cause the current cloud account to inherit the other account's data.
+    await destroySession(token).catch(() => {});
+    stored = null;
+    clearStoredSession = true;
   }
 
-  const cloud = await cloudFromCookies(jar.get(ACCESS_COOKIE)?.value, jar.get(REFRESH_COOKIE)?.value);
-  let stored = await userFromToken(token);
-  if (!stored && identity && identityFresh(identity, now)) {
-    const id = await userIdByUsername(identity.username);
-    if (id) stored = await userById(id);
-  }
   const stamped = decodeSavedProfile(jar.get(PROFILE_COOKIE)?.value);
-  if (cloud && stamped?.name && stamped.family && !cloud.user.name) {
-    const migrated = await saveCloudProfile(cloud, stamped.name, stamped.family);
-    if (migrated) {
-      cloud.user = migrated.user;
-      cloud.likes = migrated.likes;
-      cloud.saves = migrated.saves;
+  const currentUsername = adminAuthenticated ? "yasin" : cloud?.user.username || stored?.username || "";
+  const currentUserId = cloud?.user.id || stored?.id || "";
+  const snapshotUsernameMatches = !stamped?.username || normalizeUsername(stamped.username) === normalizeUsername(currentUsername);
+  const snapshotAccountMatches = !stamped?.id || stamped.id === currentUserId;
+  const snapshotHasBinding = Boolean(stamped?.id && stamped.id === currentUserId);
+  const profileCookieMatches = Boolean(
+    stamped &&
+    !adminAuthenticated &&
+    !incompatibleSessions &&
+    snapshotUsernameMatches &&
+    snapshotAccountMatches &&
+    snapshotHasBinding,
+  );
+  let profileCookieMigrated = false;
+  if (profileCookieMatches && stamped?.name && stamped.family && cloud && (!cloud.user.name || !cloud.user.family)) {
+    try {
+      const migrated = await saveCloudProfile(
+        cloud,
+        cloud.user.name || stamped.name,
+        cloud.user.family || stamped.family,
+      );
+      if (migrated) {
+        cloud = migrated;
+        profileCookieMigrated = true;
+      }
+    } catch {
+      // A legacy display snapshot must never prevent a valid session from loading.
+    }
+  } else if (profileCookieMatches && stamped?.name && stamped.family && stored && (!stored.name || !stored.family)) {
+    try {
+      const migrated = await updateProfile(stored.id, {
+        name: stored.name || stamped.name,
+        family: stored.family || stamped.family,
+      });
+      if (migrated.ok) {
+        stored = migrated.user;
+        profileCookieMigrated = true;
+      }
+    } catch {
+      // Keep sign-in available if a best-effort profile migration is temporarily unavailable.
     }
   }
 
   let moved = false;
   const box = decodeBox(jar.get(BOX_COOKIE)?.value);
-  if (cloud && (box.likes.length || box.saves.length)) {
+  if (!adminAuthenticated && !incompatibleSessions && cloud && engagementBoxBelongsTo(box.ownerId, currentUserId) && (box.likes.length || box.saves.length)) {
     try {
       moved = await absorbCloud(cloud, box);
     } catch {
       moved = false;
     }
-  } else if (stored && (box.likes.length || box.saves.length)) {
+  } else if (!adminAuthenticated && !incompatibleSessions && stored && engagementBoxBelongsTo(box.ownerId, currentUserId) && (box.likes.length || box.saves.length)) {
     try {
       moved = await absorbBox(stored.id, box);
     } catch {
@@ -78,16 +105,15 @@ export async function GET() {
     }
   }
 
-  const username = adminAuthenticated ? "yasin" : cloud?.user.username || stored?.username || identity?.username || "";
+  const username = currentUsername;
   if (!username) {
     const res = NextResponse.json({ user: null, durable: false });
-    res.headers.set("Cache-Control", "no-store");
-    return res;
+    if (jar.get(IDENTITY_COOKIE)) res.cookies.set(IDENTITY_COOKIE, "", { ...identityCookieOptions(), maxAge: 0 });
+    if (jar.get(PROFILE_COOKIE)) clearProfileCookie(res);
+    return markNoStore(res);
   }
 
-  if (token && stored) await touchSession(token);
-  // The unsigned identity cookie is only a display hint. Admin authority comes exclusively from
-  // the signed, short-lived admin session validated above.
+  if (token && stored && !cloud) await touchSession(token).catch(() => {});
   const role: Identity["role"] = adminAuthenticated ? "admin" : "user";
   const durable = adminAuthenticated || Boolean(cloud?.user.id || stored?.id);
   const res = NextResponse.json({
@@ -96,23 +122,25 @@ export async function GET() {
       id: adminAuthenticated ? "" : cloud?.user.id || stored?.id || "",
       email: adminAuthenticated ? "" : cloud?.user.email || stored?.email || "",
       phone: adminAuthenticated ? "" : cloud?.user.phone || stored?.phone || "",
-      name: adminAuthenticated ? "" : cloud?.user.name || stored?.name || stamped?.name || "",
-      family: adminAuthenticated ? "" : cloud?.user.family || stored?.family || stamped?.family || "",
-      city: adminAuthenticated ? "" : cloud?.user.city || stored?.city || stamped?.city || "",
+      name: adminAuthenticated ? "" : cloud?.user.name || stored?.name || (profileCookieMatches ? stamped?.name : "") || "",
+      family: adminAuthenticated ? "" : cloud?.user.family || stored?.family || (profileCookieMatches ? stamped?.family : "") || "",
+      city: adminAuthenticated ? "" : cloud?.user.city || stored?.city || (profileCookieMatches ? stamped?.city : "") || "",
       username,
       role,
     },
   });
+
   res.cookies.set(IDENTITY_COOKIE, encodeIdentity({ username, role, seen: now }), identityCookieOptions());
-  if (token) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
-  if (adminAuthenticated) {
-    // Keep the already-signed cookie unchanged; never mint admin authority from account metadata.
-  } else if (jar.get(ADMIN_COOKIE)) {
-    res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
-  }
+  if (token && stored && !cloud) res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  if (clearStoredSession) res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
   if (cloud?.accessToken) res.cookies.set(ACCESS_COOKIE, cloud.accessToken, identityCookieOptions());
   if (cloud?.refreshToken) res.cookies.set(REFRESH_COOKIE, cloud.refreshToken, identityCookieOptions());
-  if (moved) res.cookies.set(BOX_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
-  res.headers.set("Cache-Control", "no-store");
-  return res;
+  const staleProfileSnapshot = Boolean(jar.get(PROFILE_COOKIE) && (!profileCookieMatches || adminAuthenticated));
+  const profileAlreadyDurable = Boolean(
+    profileCookieMatches &&
+    ((cloud?.user.name && cloud.user.family) || (stored?.name && stored.family)),
+  );
+  if (profileCookieMigrated || staleProfileSnapshot || profileAlreadyDurable) clearProfileCookie(res);
+  if (moved) clearBoxCookie(res);
+  return markNoStore(res);
 }

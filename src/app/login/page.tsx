@@ -5,10 +5,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ThemeImage from "@/components/ThemeImage";
 import FadakIcon from "@/components/FadakIcon";
+import { safeInternalHref } from "@/lib/account-safety.mjs";
 
 function safeNext() {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "";
+  if (!next) return "";
+  const safe = safeInternalHref(next);
+  return safe === "/" && next !== "/" ? "" : safe;
 }
 
 export default function LoginPage() {
@@ -27,23 +30,28 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!data.ok) {
-      setError(data.error || "ورود انجام نشد.");
-      return;
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setError(data?.error || "ورود انجام نشد.");
+        return;
+      }
+      const next = safeNext();
+      if (data.role === "admin" && !next) {
+        router.push("/admin");
+        return;
+      }
+      router.push(next || "/account");
+    } catch {
+      setError("ارتباط برقرار نشد. کمی بعد دوباره تلاش کنید.");
+    } finally {
+      setLoading(false);
     }
-    const next = safeNext();
-    if (data.role === "admin" && !next) {
-      router.push("/admin");
-      return;
-    }
-    router.push(next || "/account");
   }
 
   return (

@@ -7,7 +7,7 @@ export const PROFILE_COOKIE = "fadak_profile";
 export const ACCESS_COOKIE = "fadak_access";
 export const REFRESH_COOKIE = "fadak_refresh";
 
-export type SavedProfile = { name: string; family: string; city: string };
+export type SavedProfile = { name: string; family: string; city: string; username?: string; id?: string };
 export const IDLE_SECONDS = 7 * 24 * 60 * 60;
 export const IDLE_MS = IDLE_SECONDS * 1000;
 
@@ -55,7 +55,7 @@ export function decodeIdentity(raw: string | undefined): Identity | null {
 }
 
 export function identityFresh(value: Identity, now = Date.now()) {
-  return now - value.seen < IDLE_MS;
+  return Number.isFinite(value.seen) && value.seen >= 0 && value.seen <= now + 60_000 && now - value.seen < IDLE_MS;
 }
 
 export function encodeSavedProfile(value: SavedProfile) {
@@ -67,7 +67,13 @@ export function decodeSavedProfile(raw: string | undefined): SavedProfile | null
   try {
     const data = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Partial<SavedProfile>;
     if (!data.name || !data.family) return null;
-    return { name: String(data.name).slice(0, 80), family: String(data.family).slice(0, 80), city: String(data.city || "").slice(0, 80) };
+    return {
+      name: String(data.name).slice(0, 80),
+      family: String(data.family).slice(0, 80),
+      city: String(data.city || "").slice(0, 80),
+      ...(typeof data.username === "string" && data.username.length <= 64 ? { username: data.username } : {}),
+      ...(typeof data.id === "string" && data.id.length <= 128 ? { id: data.id } : {}),
+    };
   } catch {
     return null;
   }

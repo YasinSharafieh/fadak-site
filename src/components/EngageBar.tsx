@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ShareButton from "@/components/ShareButton";
 import { toPersianDigits } from "@/lib/jalali";
 
@@ -129,6 +129,7 @@ async function flush() {
 
 export default function EngageBar({ type, id, title, href, thumb, compact, share = true }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const [state, setState] = useState<State>({ count: 0, liked: false, saved: false });
   const [busy, setBusy] = useState(false);
 
@@ -146,23 +147,33 @@ export default function EngageBar({ type, id, title, href, thumb, compact, share
   async function act(action: "like" | "save") {
     if (busy) return;
     setBusy(true);
-    const res = await fetch("/api/engage", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, id, action, title, href, thumb }),
-    });
-    if (res.status === 401) {
-      const next = `${window.location.pathname}${window.location.search}`;
-      window.location.href = `/login?next=${encodeURIComponent(next)}`;
-      return;
-    }
-    if (res.ok) {
-      const data = await res.json();
-      const next = { count: data.count || 0, liked: Boolean(data.liked), saved: Boolean(data.saved) };
-      cache.set(keyOf(type, id), next);
+    try {
+      const desired = action === "like" ? !state.liked : !state.saved;
+      const res = await fetch("/api/engage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, id, action, desired, title, href, thumb }),
+      });
+      if (res.status === 401) {
+        const next = `${window.location.pathname}${window.location.search}`;
+        router.push(`/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null) as { count?: unknown; liked?: unknown; saved?: unknown } | null;
+      if (!data) return;
+      const next = {
+        count: typeof data.count === "number" && Number.isFinite(data.count) ? data.count : state.count,
+        liked: typeof data.liked === "boolean" ? data.liked : state.liked,
+        saved: typeof data.saved === "boolean" ? data.saved : state.saved,
+      };
+      rememberEngage(type, id, next);
       setState(next);
+    } catch {
+      // Keep the last confirmed state; a transient network failure must not flip a saved/liked flag.
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (
