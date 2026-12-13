@@ -204,12 +204,12 @@ export default function Header() {
                 className="h-8 w-auto max-w-[4.4rem] object-contain min-[400px]:h-9 min-[400px]:max-w-[6.4rem] sm:h-11 sm:max-w-none lg:h-14"
               />
             </Link>
-            <Link
-              href="/#daily-hadith"
+            <a
+              href="https://leader.ir/"
               onClick={closeMenus}
               className="daily-hadith-header-link"
-              title="حدیث روز"
-              aria-label="رفتن به حدیث روز"
+              title="وب‌سایت leader.ir"
+              aria-label="رفتن به وب‌سایت leader.ir"
             >
               <Image
                 src="/brand/hadith-header-avatar.webp"
@@ -219,7 +219,7 @@ export default function Header() {
                 sizes="(max-width: 399px) 44px, 56px"
                 className="daily-hadith-header-image"
               />
-            </Link>
+            </a>
             <Link href="/" onClick={closeMenus} className="site-home-chip hidden h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 text-xs font-bold md:inline-flex lg:hidden" aria-label="خانه">
               <FadakIcon name="home" size={14} />خانه
             </Link>
