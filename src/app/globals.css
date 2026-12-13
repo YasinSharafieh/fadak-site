@@ -213,6 +213,9 @@ select, input, textarea {
   .home-page .hero-slides-track {
     align-items: flex-start;
   }
+  .home-page .hero-slides-frame[data-active-slide="recent"] {
+    height: clamp(27rem, 70vh, 38rem);
+  }
   .home-page .hero-recent-slide {
     height: clamp(27rem, 70vh, 38rem);
     min-height: clamp(27rem, 70vh, 38rem);

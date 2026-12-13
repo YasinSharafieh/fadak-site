@@ -58,7 +58,7 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
     if (!slide) return;
 
     const updateHeight = () => {
-      if (!media.matches) {
+      if (!media.matches || activeIndex !== 0) {
         setMobileFrameHeight(null);
         return;
       }
@@ -84,7 +84,8 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
   return (
     <div
       className="hero-slides-frame relative overflow-hidden rounded-3xl border border-[#c9a227]/30 bg-[#0b3d2e] shadow-2xl"
-      style={{ height: mobileFrameHeight ? `${mobileFrameHeight}px` : undefined }}
+      data-active-slide={activeIndex === 0 ? "next" : "recent"}
+      style={{ height: activeIndex === 0 && mobileFrameHeight ? `${mobileFrameHeight}px` : undefined }}
       dir="ltr"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
