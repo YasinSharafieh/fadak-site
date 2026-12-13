@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FadakIcon from "@/components/FadakIcon";
 import type { NextMajles } from "@/lib/jalali";
 
@@ -34,6 +34,8 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
   const count = 1 + recent.length;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [mobileFrameHeight, setMobileFrameHeight] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (paused || count < 2) return;
@@ -47,9 +49,42 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
   const activeIndex = index % count;
   const go = (dir: 1 | -1) => setIndex((current) => ((current % count) + dir + count) % count);
 
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const media = window.matchMedia("(max-width: 767px)");
+    const slide = track.children.item(activeIndex) as HTMLElement | null;
+    if (!slide) return;
+
+    const updateHeight = () => {
+      if (!media.matches) {
+        setMobileFrameHeight(null);
+        return;
+      }
+      const height = Math.ceil(slide.getBoundingClientRect().height);
+      if (height > 0) setMobileFrameHeight((current) => (current === height ? current : height));
+    };
+
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateHeight);
+    observer?.observe(slide);
+    window.addEventListener("resize", updateHeight);
+    media.addEventListener("change", updateHeight);
+    track.addEventListener("load", updateHeight, true);
+    updateHeight();
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateHeight);
+      media.removeEventListener("change", updateHeight);
+      track.removeEventListener("load", updateHeight, true);
+    };
+  }, [activeIndex, count]);
+
   return (
     <div
       className="hero-slides-frame relative overflow-hidden rounded-3xl border border-[#c9a227]/30 bg-[#0b3d2e] shadow-2xl"
+      style={{ height: mobileFrameHeight ? `${mobileFrameHeight}px` : undefined }}
       dir="ltr"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -57,6 +92,7 @@ export default function HeroSlides({ nextMajles, announcement, recent }: Props) 
       onFocusCapture={() => setPaused(true)}
     >
       <div
+        ref={trackRef}
         className="hero-slides-track flex transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
       >

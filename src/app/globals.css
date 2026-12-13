@@ -205,6 +205,29 @@ select, input, textarea {
     min-height: 22rem;
     height: auto;
   }
+
+  /* کارت‌های دو مراسم قبلی در موبایل به قاب استاندارد قبلی برگردند؛ قاب مراسم بعدی پویا بماند. */
+  .home-page .hero-slides-frame {
+    transition: height 320ms ease;
+  }
+  .home-page .hero-slides-track {
+    align-items: flex-start;
+  }
+  .home-page .hero-recent-slide {
+    height: clamp(27rem, 70vh, 38rem);
+    min-height: clamp(27rem, 70vh, 38rem);
+    align-self: flex-start;
+  }
+  .home-page .hero-recent-content {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .hero-slides-frame {
+    transition: none;
+  }
 }
 
 /* تایپوگرافی اشعار */
