@@ -133,7 +133,7 @@ export default function AccountPage() {
       const data = await res.json();
       if (Array.isArray(data.items)) setItems(data.items);
       const [type, id] = key.split(":");
-      if (type && id) rememberEngage(type, id, { saved: false });
+      if (type && id && user?.id) rememberEngage(type, id, { saved: false }, user.id);
     } catch {
       setItems(previous);
       setNotice("ارتباط برقرار نشد؛ علاقه‌مندی شما همچنان ذخیره است.");

@@ -128,7 +128,7 @@ export async function POST(req: Request) {
     } catch {
       // Auth metadata is canonical; the private legacy mirror is best-effort.
     }
-    const res = NextResponse.json({ ok: true, key, count: result.count, liked: result.liked, saved: result.saved });
+    const res = NextResponse.json({ ok: true, user: { id: cloud.user.id }, key, count: result.count, liked: result.liked, saved: result.saved });
     res.cookies.set(ACCESS_COOKIE, cloud.accessToken, identityCookieOptions());
     if (cloud.refreshToken) res.cookies.set(REFRESH_COOKIE, cloud.refreshToken, identityCookieOptions());
     if (shouldAbsorbBox) clearBoxCookie(res);
@@ -143,7 +143,7 @@ export async function POST(req: Request) {
   }
   const result = await toggleEngagement(stored!.id, type as "video" | "audio" | "reel" | "poem", id, action as "like" | "save", meta, desired);
   if (!result) return markNoStore(NextResponse.json({ ok: false }, { status: 503 }));
-  const res = NextResponse.json({ ok: true, key, ...result });
+  const res = NextResponse.json({ ok: true, user: { id: stored!.id }, key, ...result });
   if (shouldAbsorbBox) clearBoxCookie(res);
   return markNoStore(res);
 }

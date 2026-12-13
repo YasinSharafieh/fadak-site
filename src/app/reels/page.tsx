@@ -108,6 +108,9 @@ export default function ReelsPage() {
   const [networkQuality, setNetworkQuality] = useState<NetworkTier>("standard");
   const [buffering, setBuffering] = useState(false);
   const [engage, setEngage] = useState<Record<string, Engage>>({});
+  const [engagePathname, setEngagePathname] = useState("");
+  const engageUserIdRef = useRef<string | null>(null);
+  const engageRequestVersion = useRef(0);
   const [copiedId, setCopiedId] = useState("");
   const [heart, setHeart] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -123,7 +126,7 @@ export default function ReelsPage() {
   const moving = useRef(false);
   const seeking = useRef(false);
   const lastTap = useRef(0);
-  const engagementBusy = useRef(false);
+  const engagementBusyVersion = useRef<number | null>(null);
   const playingBeforeTap = useRef(false);
   const placed = useRef(false);
   const left = useRef(false);
@@ -238,24 +241,54 @@ export default function ReelsPage() {
 
   useEffect(() => {
     if (reels.length === 0) return;
+    let active = true;
+    const version = ++engageRequestVersion.current;
     const keys = reels.map((reel) => `reel:${reel.id}`).join(",");
-    fetch(`/api/engage?keys=${encodeURIComponent(keys)}`)
-      .then((res) => res.json())
+    engageUserIdRef.current = null;
+    fetch(`/api/engage?keys=${encodeURIComponent(keys)}`, { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Engagement state is temporarily unavailable.");
+        return res.json();
+      })
       .then((data) => {
+        if (!active || version !== engageRequestVersion.current) return;
+        const userId = typeof data.user?.id === "string" && data.user.id.length > 0 ? data.user.id : null;
+        engageUserIdRef.current = userId;
         const next: Record<string, Engage> = {};
         reels.forEach((reel) => {
-          const mine = data.mine?.[`reel:${reel.id}`];
+          const key = `reel:${reel.id}`;
+          const mine = data.mine?.[key];
+          const count = data.counts?.[key];
+          const countAvailable = data.countsAvailable !== false && typeof count === "number" && Number.isFinite(count);
           next[reel.id] = {
-            count: data.counts?.[`reel:${reel.id}`] || 0,
+            count: countAvailable ? count : 0,
             liked: Boolean(mine?.liked),
             saved: Boolean(mine?.saved),
           };
         });
         setEngage(next);
-        reels.forEach((reel) => rememberEngage("reel", reel.id, next[reel.id]));
+        setEngagePathname(pathname);
+        reels.forEach((reel) => {
+          const key = `reel:${reel.id}`;
+          const mine = data.mine?.[key];
+          const count = data.counts?.[key];
+          const countAvailable = data.countsAvailable !== false && typeof count === "number" && Number.isFinite(count);
+          rememberEngage("reel", reel.id, {
+            ...(countAvailable ? { count } : {}),
+            liked: Boolean(mine?.liked),
+            saved: Boolean(mine?.saved),
+          }, userId);
+        });
       })
       .catch(() => {});
-  }, [reels]);
+
+    return () => {
+      active = false;
+      if (engageRequestVersion.current === version) engageRequestVersion.current += 1;
+      engageUserIdRef.current = null;
+      setEngagePathname("");
+    };
+  }, [reels, pathname]);
 
   const place = useCallback((at: number, behavior: ScrollBehavior) => {
     const el = stageRef.current;
@@ -550,10 +583,12 @@ export default function ReelsPage() {
   }
 
   async function act(id: string, action: "like" | "save") {
-    if (engagementBusy.current) return null;
-    engagementBusy.current = true;
+    const version = engageRequestVersion.current;
+    if (engagementBusyVersion.current === version) return null;
+    engagementBusyVersion.current = version;
+    const startingUserId = engageUserIdRef.current;
     const reel = reels.find((item) => item.id === id);
-    const current = engage[id] || { count: 0, liked: false, saved: false };
+    const current = (engagePathname === pathname ? engage[id] : undefined) || { count: 0, liked: false, saved: false };
     const desired = action === "like" ? !current.liked : !current.saved;
     try {
       const res = await fetch("/api/engage", {
@@ -574,20 +609,30 @@ export default function ReelsPage() {
         return null;
       }
       if (!res.ok) return null;
-      const data = await res.json().catch(() => null) as { count?: unknown; liked?: unknown; saved?: unknown } | null;
-      if (!data) return null;
+      const data = await res.json().catch(() => null) as {
+        count?: unknown;
+        liked?: unknown;
+        saved?: unknown;
+        user?: { id?: unknown } | null;
+      } | null;
+      if (!data || version !== engageRequestVersion.current) return null;
+      const responseUserId = typeof data.user?.id === "string" && data.user.id.length > 0 ? data.user.id : null;
+      if (startingUserId && responseUserId && startingUserId !== responseUserId) return null;
+      const ownerId = responseUserId || startingUserId;
+      if (ownerId) engageUserIdRef.current = ownerId;
       const next = {
         count: typeof data.count === "number" && Number.isFinite(data.count) ? data.count : current.count,
         liked: typeof data.liked === "boolean" ? data.liked : current.liked,
         saved: typeof data.saved === "boolean" ? data.saved : current.saved,
       };
       setEngage((prev) => ({ ...prev, [id]: next }));
-      rememberEngage("reel", id, next);
+      setEngagePathname(pathname);
+      rememberEngage("reel", id, next, ownerId);
       return next;
     } catch {
       return null;
     } finally {
-      engagementBusy.current = false;
+      if (engagementBusyVersion.current === version) engagementBusyVersion.current = null;
     }
   }
 
@@ -597,7 +642,7 @@ export default function ReelsPage() {
     const video = videoRefs.current[indexRef.current];
     if (!video) return;
     if (gap < 280) {
-      if (!engage[id]?.liked) act(id, "like");
+      if (!(engagePathname === pathname && engage[id]?.liked)) act(id, "like");
       setHeart(id);
       window.setTimeout(() => setHeart((current) => (current === id ? null : current)), 700);
       if (playingBeforeTap.current) {
@@ -646,7 +691,7 @@ export default function ReelsPage() {
 
       <div ref={stageRef} className="reels-stage relative z-10" onScroll={onStageScroll}>
         {reels.map((reel, at) => {
-          const state = engage[reel.id] || { count: 0, liked: false, saved: false };
+          const state = (engagePathname === pathname ? engage[reel.id] : undefined) || { count: 0, liked: false, saved: false };
           const live = at === index;
           return (
             <section key={reel.id} id={reel.id} data-reel-slide={at} className="reel-slide flex items-center justify-center">
