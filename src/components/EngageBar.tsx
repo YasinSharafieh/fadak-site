@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import ShareButton from "@/components/ShareButton";
 import { toPersianDigits } from "@/lib/jalali";
 
@@ -127,6 +128,7 @@ async function flush() {
 }
 
 export default function EngageBar({ type, id, title, href, thumb, compact, share = true }: Props) {
+  const pathname = usePathname();
   const [state, setState] = useState<State>({ count: 0, liked: false, saved: false });
   const [busy, setBusy] = useState(false);
 
@@ -139,7 +141,7 @@ export default function EngageBar({ type, id, title, href, thumb, compact, share
     };
     window.addEventListener("fadak-engage", onSync);
     return () => window.removeEventListener("fadak-engage", onSync);
-  }, [type, id]);
+  }, [type, id, pathname]);
 
   async function act(action: "like" | "save") {
     if (busy) return;
