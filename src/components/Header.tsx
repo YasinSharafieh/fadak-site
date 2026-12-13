@@ -54,27 +54,48 @@ export default function Header() {
 
   useEffect(() => {
     let ignore = false;
+    let loading = false;
+
     async function load() {
+      if (loading) return;
+      loading = true;
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        const data = await res.json();
-        if (ignore) return;
-        setAccountName(data.user?.username || null);
-        setIsAdmin(data.user?.role === "admin");
-      } catch {
-        if (!ignore) {
+        const res = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as
+          | { user?: { username?: string; role?: string } | null }
+          | null;
+        if (ignore || !data) return;
+        if (data.user === null) {
           setAccountName(null);
           setIsAdmin(false);
+          return;
         }
+        if (data.user && typeof data.user.username === "string") {
+          setAccountName(data.user.username);
+          setIsAdmin(data.user.role === "admin");
+        }
+      } catch {
+        // A temporary API/network failure is not a logout; keep the last confirmed account.
+      } finally {
+        loading = false;
       }
     }
-    load();
-    window.addEventListener("focus", load);
+
+    const refreshAccount = () => { void load(); };
+    void load();
+    window.addEventListener("focus", refreshAccount);
+    window.addEventListener("pageshow", refreshAccount);
     return () => {
       ignore = true;
-      window.removeEventListener("focus", load);
+      window.removeEventListener("focus", refreshAccount);
+      window.removeEventListener("pageshow", refreshAccount);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const node = headerRef.current;
