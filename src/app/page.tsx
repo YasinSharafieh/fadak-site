@@ -16,7 +16,7 @@ import ReelShelf from "@/components/ReelShelf";
 import DailyHadithCard from "@/components/DailyHadithCard";
 import FadakIcon from "@/components/FadakIcon";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
-import { artistFromTitle, comparePersianDates, formatViews, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
+import { artistFromTitle, ceremonyStatusForDate, comparePersianDates, formatViews, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
 import { useTehranNow } from "@/lib/useTehranNow";
 
 type Event = {
@@ -138,10 +138,12 @@ export default function Home() {
     load();
   }, []);
 
+  const effectiveStatus = (event: Event) =>
+    (tehranNow ? ceremonyStatusForDate(event.date_fa || "", tehranNow) : null) || event.status;
   const nextAnnouncement = events
-    .filter((event) => event.status === "upcoming")
+    .filter((event) => effectiveStatus(event) === "upcoming")
     .sort((a, b) => comparePersianDates(b.date_fa || "", a.date_fa || ""))[0] || null;
-  const pastEvents = events.filter((event) => event.status === "past");
+  const pastEvents = events.filter((event) => effectiveStatus(event) === "past");
 
   return (
     <div className="home-page">

@@ -6,7 +6,7 @@ import SectionSkeleton from "@/components/SectionSkeleton";
 import CeremonyCard from "@/components/CeremonyCard";
 import { supabase } from "@/lib/supabase";
 import { fadakAddress, fadakMapUrl } from "@/data/mock";
-import { comparePersianDates, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
+import { ceremonyStatusForDate, comparePersianDates, nextWeeklyMajles, type NextMajles } from "@/lib/jalali";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import { useTehranNow } from "@/lib/useTehranNow";
 import FadakIcon from "@/components/FadakIcon";
@@ -48,8 +48,10 @@ export default function EventsPage() {
     load();
   }, []);
 
-  const upcoming = events.filter((e) => e.status === "upcoming");
-  const past = events.filter((e) => e.status === "past");
+  const effectiveStatus = (event: Event) =>
+    (tehranNow ? ceremonyStatusForDate(event.date_fa || "", tehranNow) : null) || event.status;
+  const upcoming = events.filter((e) => effectiveStatus(e) === "upcoming");
+  const past = events.filter((e) => effectiveStatus(e) === "past");
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 animate-fade-in">

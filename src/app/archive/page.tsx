@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import SectionSkeleton from "@/components/SectionSkeleton";
 import { supabase } from "@/lib/supabase";
-import { comparePersianDates } from "@/lib/jalali";
+import { ceremonyStatusForDate, comparePersianDates } from "@/lib/jalali";
+import { useTehranNow } from "@/lib/useTehranNow";
 import { ceremonyCardTitle, coverByEvent, shortPersianDate } from "@/lib/ceremony";
 import CeremonyCard from "@/components/CeremonyCard";
 import FadakIcon from "@/components/FadakIcon";
@@ -26,6 +27,7 @@ export default function ArchivePage() {
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const tehranNow = useTehranNow();
 
   useEffect(() => {
     async function load() {
@@ -44,7 +46,8 @@ export default function ArchivePage() {
   }, []);
 
   const filtered = events.filter((e) => {
-    const matchFilter = filter === "all" || e.status === filter;
+    const effectiveStatus = tehranNow ? ceremonyStatusForDate(e.date_fa || "", tehranNow) : null;
+    const matchFilter = filter === "all" || (effectiveStatus || e.status) === filter;
     const matchSearch = !search ||
       e.title.includes(search) ||
       (e.maddah && e.maddah.includes(search)) ||

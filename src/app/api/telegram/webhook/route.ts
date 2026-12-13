@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { getAdminSupabase } from "@/lib/admin-supabase";
 import { supabase } from "@/lib/supabase";
 import { englishCeremonySlug } from "@/lib/ceremony";
-import { comparePersianDates, parsePersianDate } from "@/lib/jalali";
+import { ceremonyStatusForDate, comparePersianDates, ensurePersianYear, parsePersianDate } from "@/lib/jalali";
 
 type TelegramMediaFile = {
   file_id: string;
@@ -11,7 +12,7 @@ type TelegramMediaFile = {
   thumbnail?: { file_id: string };
   thumb?: { file_id: string };
 };
-type TelegramEvent = { id: string; title?: string; slug?: string; date_fa?: string; speaker?: string; maddah?: string; location?: string };
+type TelegramEvent = { id: string; title?: string; slug?: string; date_fa?: string; speaker?: string; maddah?: string; location?: string; status?: string };
 type TelegramPost = {
   text?: string;
   caption?: string;
@@ -93,33 +94,60 @@ function getSubtitle(text: string): string {
   return sub.slice(0, 80);
 }
 
+function eventDatabase() {
+  return getAdminSupabase() || supabase;
+}
+
 async function datedEvents(): Promise<TelegramEvent[]> {
-  if (!supabase) return [];
-  const { data } = await supabase.from("events").select("*").limit(200);
+  const db = eventDatabase();
+  if (!db) return [];
+  const { data } = await db.from("events").select("*").limit(200);
   return [...((data || []) as TelegramEvent[])].sort((a, b) => comparePersianDates(a.date_fa || "", b.date_fa || ""));
 }
 
 async function findOrCreateEvent(text: string): Promise<TelegramEvent | null> {
-  if (!supabase) return null;
-  const wanted = parsePersianDate(text);
-  const date = extractDate(text);
+  const db = eventDatabase();
+  if (!db) return null;
 
-  if (wanted || date) {
+  const parsed = parseCeremony(text);
+  const rawDate = parsed.dateFa || extractDate(text) || "";
+  const eventDate = ensurePersianYear(rawDate);
+  const wanted = parsePersianDate(eventDate || text);
+
+  if (wanted || rawDate) {
     const rows = await datedEvents();
     const match = rows.find((event) => {
       const found = parsePersianDate(event.date_fa || "");
-      if (!wanted || !found) return false;
-      if (found.d !== wanted.d || found.m !== wanted.m) return false;
-      if (wanted.y && found.y && wanted.y !== found.y) return false;
-      return true;
+      if (!wanted || !found || found.d !== wanted.d || found.m !== wanted.m) return false;
+      return !wanted.y || found.y === wanted.y;
     });
-    if (match) return match;
 
-    const parsed = parseCeremony(text);
-    const slug = englishCeremonySlug(parsed.dateFa || date || text);
-    const { data: created } = await supabase
+    if (match) {
+      const status = ceremonyStatusForDate(match.date_fa || eventDate);
+      if (status && status !== match.status) {
+        const { data: updated, error } = await db
+          .from("events")
+          .update({ status })
+          .eq("id", match.id)
+          .select()
+          .maybeSingle();
+        if (!error && updated) return updated as TelegramEvent;
+
+        // RLS does not allow public updates; this RPC changes only the date-derived status.
+        if (supabase) {
+          const { data: synced } = await supabase.rpc("sync_event_status_for", { p_event_id: match.id });
+          if (synced === "upcoming" || synced === "past") return { ...match, status: synced };
+        }
+      }
+      return { ...match, status: status || match.status };
+    }
+
+    const date_fa = eventDate || rawDate || text;
+    const status = ceremonyStatusForDate(date_fa) || "past";
+    const slug = englishCeremonySlug(date_fa);
+    const { data: created } = await db
       .from("events")
-      .insert({ title: parsed.title, slug, date_fa: parsed.dateFa || date, speaker: parsed.speaker, status: "past", maddah: parsed.maddah, description: parsed.description })
+      .insert({ title: parsed.title, slug, date_fa, speaker: parsed.speaker, status, maddah: parsed.maddah, description: parsed.description })
       .select()
       .single();
     return created as TelegramEvent | null;
@@ -305,8 +333,10 @@ export async function POST(req: Request) {
 سایت: https://fadak-site-murex.vercel.app`);
       } else if (text.startsWith("/next")) {
         if (supabase) {
-          const { data: upcomingRows } = await supabase.from("events").select("*").eq("status", "upcoming");
-          const data = [...(upcomingRows || [])].sort((a, b) => comparePersianDates(b.date_fa || "", a.date_fa || ""))[0];
+          const { data: eventRows } = await supabase.from("events").select("*");
+          const data = [...(eventRows || [])]
+            .filter((event) => ceremonyStatusForDate(event.date_fa || "") === "upcoming")
+            .sort((a, b) => comparePersianDates(b.date_fa || "", a.date_fa || ""))[0];
           if (data) {
             await sendMessage(token, chatId, `🕌 <b>${data.title}</b>
 

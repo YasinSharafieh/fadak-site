@@ -95,6 +95,29 @@ export function tehranParts(now = new Date()) {
   };
 }
 
+export function tehranJalaliDate(now = new Date()) {
+  const t = tehranParts(now);
+  return gregorianToJalali(t.y, t.m, t.d);
+}
+
+/** تاریخ مراسم در همان روز هم معتبر است؛ فقط تاریخ‌های پیش از امروز گذشته‌اند. */
+export function ceremonyStatusForDate(input: string, now = new Date()): "upcoming" | "past" | null {
+  const event = parsePersianDate(input || "");
+  if (!event || event.d < 1 || event.d > 31 || event.m < 1 || event.m > 12) return null;
+  const today = tehranJalaliDate(now);
+  const year = event.y || today.jy;
+  const eventKey = year * 10_000 + event.m * 100 + event.d;
+  const todayKey = today.jy * 10_000 + today.jm * 100 + today.jd;
+  return eventKey >= todayKey ? "upcoming" : "past";
+}
+
+/** اگر تاریخ تلگرام سال نداشته باشد، سال شمسی جاری را به آن می‌افزاید تا قابل همگام‌سازی بماند. */
+export function ensurePersianYear(input: string, now = new Date()) {
+  const event = parsePersianDate(input || "");
+  if (!event || event.y) return (input || "").trim();
+  return `${input.trim()} ${toPersianDigits(tehranJalaliDate(now).jy)}`;
+}
+
 export function tehranDateKey(now = new Date()) {
   const t = tehranParts(now);
   return `${t.y}-${t.m}-${t.d}`;
