@@ -285,29 +285,62 @@ export async function removeCloudSave(session: CloudSession, key: string) {
 
 let countsCache: { at: number; items: Record<string, number> } | null = null;
 
+type CountsSnapshot = { items: Record<string, number>; available: boolean };
+
 async function ledgerSession() {
   return passwordGrant(LEDGER_EMAIL, publishableKey(), "counts");
 }
 
-async function loadCounts() {
-  if (countsCache && Date.now() - countsCache.at < 15000) return countsCache.items;
-  const session = await ledgerSession();
-  const items = session ? ((await readAuthUser(session.accessToken))?.user_metadata?.items as Record<string, number> | undefined) : undefined;
-  const safe: Record<string, number> = {};
-  if (items && typeof items === "object") {
-    for (const [key, value] of Object.entries(items)) {
-      if (/^(video|audio|reel|poem):[A-Za-z0-9_-]+$/.test(key) && Number.isFinite(value)) safe[key] = Math.max(0, Math.floor(value));
-    }
-  }
-  countsCache = { at: Date.now(), items: safe };
-  return safe;
+function cachedCountsSnapshot(): CountsSnapshot {
+  return countsCache
+    ? { items: countsCache.items, available: true }
+    : { items: {}, available: false };
 }
 
-export async function readCounts(keys: string[]) {
-  const items = await loadCounts();
+async function loadCounts(): Promise<CountsSnapshot> {
+  if (countsCache && Date.now() - countsCache.at < 15000) {
+    return { items: countsCache.items, available: true };
+  }
+
+  try {
+    const session = await ledgerSession();
+    if (!session) return cachedCountsSnapshot();
+
+    const raw = await readAuthUser(session.accessToken);
+    const items = raw?.user_metadata?.items;
+    if (!raw?.id || !items || typeof items !== "object" || Array.isArray(items)) {
+      return cachedCountsSnapshot();
+    }
+
+    const safe: Record<string, number> = {};
+    for (const [key, value] of Object.entries(items)) {
+      if (/^(video|audio|reel|poem):[A-Za-z0-9_-]+$/.test(key) && Number.isFinite(value)) {
+        safe[key] = Math.max(0, Math.floor(value));
+      }
+    }
+    countsCache = { at: Date.now(), items: safe };
+    return { items: safe, available: true };
+  } catch {
+    // An auth/network failure is not the same as a genuinely empty counter ledger.
+    // Keep the last successful snapshot and do not cache a failed read as zeroes.
+    return cachedCountsSnapshot();
+  }
+}
+
+function pickCounts(items: Record<string, number>, keys: string[]) {
   const picked: Record<string, number> = {};
   for (const key of keys) picked[key] = items[key] || 0;
   return picked;
+}
+
+export async function readCountsSnapshot(keys: string[]) {
+  const snapshot = await loadCounts();
+  return { counts: pickCounts(snapshot.items, keys), available: snapshot.available };
+}
+
+export async function readCounts(keys: string[]) {
+  const snapshot = await loadCounts();
+  return pickCounts(snapshot.items, keys);
 }
 
 export async function readCount(key: string) {
@@ -331,7 +364,7 @@ export async function adjustCount(key: string, delta: number) {
       return items[key];
     }
   }
-  countsCache = null;
+  // Preserve the last successful snapshot if the ledger write failed transiently.
   return readCount(key);
 }
 

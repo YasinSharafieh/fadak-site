@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { absorbCloud, cloudFromCookies, readCounts, toggleCloudEngage } from "@/lib/account-auth";
+import { absorbCloud, cloudFromCookies, readCountsSnapshot, toggleCloudEngage } from "@/lib/account-auth";
 import { absorbBox, engagementFor, itemKey, mirrorEngagement, toggleEngagement } from "@/lib/account-store";
 import { signedInAccount } from "@/lib/current-account";
 import { BOX_COOKIE, decodeBox } from "@/lib/engage-box";
@@ -29,12 +29,15 @@ export async function GET(req: Request) {
   const jar = await cookies();
   const cloud = await cloudFromCookies(jar.get(ACCESS_COOKIE)?.value, jar.get(REFRESH_COOKIE)?.value);
   const stored = cloud ? null : await signedInAccount();
-  const counts = await readCounts(keys);
+  const countSnapshot = await readCountsSnapshot(keys);
+  const counts = countSnapshot.counts;
+  let countsAvailable = countSnapshot.available;
   const mine: Record<string, { liked: boolean; saved: boolean }> = {};
   const likes = cloud?.likes || [];
   const saves = cloud?.saves || [];
   if (cloud || stored) {
     const data = stored ? await engagementFor(stored.id, keys) : null;
+    if (data) countsAvailable = true;
     for (const key of keys) {
       mine[key] = {
         liked: cloud ? likes.includes(key) : Boolean(data?.mine[key]?.liked),
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
       };
       if (!counts[key] && data?.counts[key]) counts[key] = data.counts[key];
     }
-    const res = NextResponse.json({ user: { id: cloud?.user.id || stored?.id || "" }, counts, mine });
+    const res = NextResponse.json({ user: { id: cloud?.user.id || stored?.id || "" }, counts, mine, countsAvailable });
     if (cloud?.accessToken) res.cookies.set(ACCESS_COOKIE, cloud.accessToken, identityCookieOptions());
     if (cloud?.refreshToken) res.cookies.set(REFRESH_COOKIE, cloud.refreshToken, identityCookieOptions());
     res.headers.set("Cache-Control", "no-store");
@@ -57,7 +60,7 @@ export async function GET(req: Request) {
       saved: Boolean(box?.saves.some((item) => item.key === key)),
     };
   }
-  const res = NextResponse.json({ user: box ? { id: "" } : null, counts, mine });
+  const res = NextResponse.json({ user: box ? { id: "" } : null, counts, mine, countsAvailable });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

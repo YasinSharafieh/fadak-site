@@ -20,6 +20,7 @@ type State = { count: number; liked: boolean; saved: boolean };
 
 const cache = new Map<string, State>();
 const waiters = new Map<string, Array<(state: State) => void>>();
+const retryAttempts = new Map<string, number>();
 let timer = 0;
 
 function keyOf(type: string, id: string) {
@@ -39,7 +40,13 @@ export function rememberEngage(type: string, id: string, patch: Partial<State>) 
 function queue(type: string, id: string, setState: (state: State) => void) {
   const key = keyOf(type, id);
   const known = cache.get(key);
-  if (known) setState(known);
+  // Counts are public, while liked/saved are account-specific; never reuse the
+  // previous page's personal flags before revalidating the current session.
+  if (known) {
+    const publicState = { ...known, liked: false, saved: false };
+    cache.set(key, publicState);
+    setState(publicState);
+  }
   const list = waiters.get(key) || [];
   list.push(setState);
   waiters.set(key, list);
@@ -47,8 +54,30 @@ function queue(type: string, id: string, setState: (state: State) => void) {
   timer = window.setTimeout(flush, 40);
 }
 
+function scheduleRetry(key: string, listeners: Array<(state: State) => void>) {
+  const attempts = retryAttempts.get(key) || 0;
+  if (attempts >= 1) {
+    retryAttempts.delete(key);
+    return;
+  }
+  retryAttempts.set(key, attempts + 1);
+  window.setTimeout(() => {
+    const known = cache.get(key);
+    if (known) {
+      retryAttempts.delete(key);
+      listeners.forEach((fn) => fn(known));
+      return;
+    }
+    const queued = waiters.get(key) || [];
+    queued.push(...listeners);
+    waiters.set(key, queued);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(flush, 40);
+  }, 1200);
+}
+
 async function flush() {
-  const keys = [...waiters.keys()].filter((key) => !cache.has(key));
+  const keys = [...waiters.keys()];
   if (keys.length === 0) {
     waiters.clear();
     return;
@@ -56,19 +85,44 @@ async function flush() {
   const pending = new Map(waiters);
   waiters.clear();
   try {
-    const res = await fetch(`/api/engage?keys=${encodeURIComponent(keys.join(","))}`);
-    const data = await res.json();
+    const res = await fetch(`/api/engage?keys=${encodeURIComponent(keys.join(","))}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Engagement counts are temporarily unavailable.");
+    const data = (await res.json()) as {
+      counts?: Record<string, number>;
+      countsAvailable?: boolean;
+      mine?: Record<string, { liked?: boolean; saved?: boolean }>;
+    };
     for (const key of keys) {
+      const count = data.counts?.[key];
+      const listeners = pending.get(key) || [];
+      if (data.countsAvailable === false || typeof count !== "number" || !Number.isFinite(count)) {
+        const previous = cache.get(key) || { count: 0, liked: false, saved: false };
+        const personal = data.mine?.[key];
+        const state = {
+          count: previous.count,
+          liked: typeof personal?.liked === "boolean" ? personal.liked : previous.liked,
+          saved: typeof personal?.saved === "boolean" ? personal.saved : previous.saved,
+        };
+        listeners.forEach((fn) => fn(state));
+        scheduleRetry(key, listeners);
+        continue;
+      }
       const state = {
-        count: data.counts?.[key] || 0,
+        count,
         liked: Boolean(data.mine?.[key]?.liked),
         saved: Boolean(data.mine?.[key]?.saved),
       };
       cache.set(key, state);
-      pending.get(key)?.forEach((fn) => fn(state));
+      retryAttempts.delete(key);
+      listeners.forEach((fn) => fn(state));
     }
   } catch {
-    pending.forEach((list) => list.forEach((fn) => fn({ count: 0, liked: false, saved: false })));
+    for (const key of keys) {
+      const listeners = pending.get(key) || [];
+      const state = cache.get(key) || { count: 0, liked: false, saved: false };
+      listeners.forEach((fn) => fn(state));
+      scheduleRetry(key, listeners);
+    }
   }
 }
 
