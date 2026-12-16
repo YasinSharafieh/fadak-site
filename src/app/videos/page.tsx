@@ -65,6 +65,7 @@ export default function VideosPage() {
                 >
                 <Link
                   href={`/videos/${v.id}`}
+                  prefetch={false}
                   className="block"
                 >
                   <div className="relative aspect-video bg-black">

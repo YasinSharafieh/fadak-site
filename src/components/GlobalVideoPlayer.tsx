@@ -28,6 +28,15 @@ function GlobalVideoPlayerView() {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // iframe آپارات گاهی ۷-۸ ثانیه طول می‌کشد و در حالت کندی شبکه ممکن است
+  // onLoad هرگز نرسد؛ بدون این نگهبان، اسپینر «در حال بارگذاری» بی‌پایان می‌ماند.
+  // (این کامپوننت با key برابر aparatId ریمونت می‌شود، پس نیازی به ریست دستی نیست.)
+  useEffect(() => {
+    if (!current || loaded || failed) return;
+    const timer = window.setTimeout(() => setFailed(true), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [current, loaded, failed]);
+
 
   // همگام‌سازی موقعیت با slot در حالت کامل — با اسکرول و ری‌سایز همراهش حرکت می‌کند
   useEffect(() => {

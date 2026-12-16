@@ -8,6 +8,29 @@ import { storedVideoUrl } from "@/lib/media-url";
 
 export const instant = false;
 
+// هیچ کوئری دیتابیسی نباید رندر این صفحه را بیش از این حد معلق نگه دارد؛
+// در غیر این صورت کلیک کاربر به یک انتظار بی‌پاسخ تبدیل می‌شود.
+const QUERY_TIMEOUT_MS = 8_000;
+
+type Bounded<T> = { ok: true; value: T } | { ok: false };
+
+async function boundedQuery<T>(work: Promise<T>): Promise<Bounded<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // settled هرگز reject نمی‌شود تا در صورت دیررسیدن، rejection بدون هندلر نماند.
+  const settled = work.then(
+    (value): Bounded<T> => ({ ok: true, value }),
+    (): Bounded<T> => ({ ok: false }),
+  );
+  const timeout = new Promise<Bounded<T>>((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false }), QUERY_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([settled, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 type VideoRecord = {
   id: string;
   event_id?: string | null;
@@ -35,7 +58,21 @@ async function getRelatedVideos(eventId: string | null | undefined, currentId: s
 
 export default async function VideoDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const video = await getVideo(id);
+  const videoResult = await boundedQuery(getVideo(id));
+
+  if (!videoResult.ok) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-20 text-center">
+        <span className="event-fallback-icon"><FadakIcon name="video" size={24} /></span>
+        <p className="mt-3 text-white/60">بارگذاری این ویدیو بیشتر از حد معمول طول کشید.</p>
+        <p className="mt-1 text-sm text-white/40">اتصال شبکه یا دیتابیس کند بود؛ یک بار دیگر تلاش کنید.</p>
+        <Link href={`/videos/${encodeURIComponent(id)}`} className="btn-green mt-4 inline-flex items-center gap-2 rounded-full px-6 py-3"><FadakIcon name="arrowLeft" size={16} />تلاش مجدد</Link>
+        <Link href="/videos" className="mt-4 block text-sm text-white/60 hover:text-white">بازگشت به نماهنگ‌ها</Link>
+      </div>
+    );
+  }
+
+  const video = videoResult.value;
 
   if (!video) {
     return (
@@ -47,7 +84,8 @@ export default async function VideoDetailPage({ params }: { params: Promise<{ id
     );
   }
 
-  const related = await getRelatedVideos(video.event_id, video.id);
+  const relatedResult = await boundedQuery(getRelatedVideos(video.event_id, video.id));
+  const related = relatedResult.ok ? relatedResult.value : [];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 animate-fade-in">
@@ -61,6 +99,7 @@ export default async function VideoDetailPage({ params }: { params: Promise<{ id
             poster={video.thumbnail || undefined}
             controls
             playsInline
+            preload="metadata"
             className="aspect-video w-full bg-black"
           />
         ) : video.aparat_id ? (

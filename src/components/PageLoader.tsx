@@ -69,6 +69,12 @@ export default function PageLoader() {
     return clearHide;
   }, [pathname]);
 
+  // این عدد فقط «شبکهٔ اطمینان» است: اگر ناوبری به هر دلیلی هرگز کامل نشود،
+  // لودر نباید صفحه را برای همیشه بپوشاند. باید بزرگ‌تر از کندترین رندر معمول
+  // (رندر سروری صفحه + پاسخ آرام) باشد تا کاربر وسط ناوبریِ در حال انجام،
+  // پوشش را از دست ندهد و صفحه «بی‌واکنش» به نظر نرسد.
+  const SAFETY_MS = 15_000;
+
   useEffect(() => {
     if (!visible) return;
     const safety = window.setTimeout(() => {
@@ -79,7 +85,7 @@ export default function PageLoader() {
         setLeaving(false);
         hideTimer.current = null;
       }, EXIT_MS);
-    }, 8000);
+    }, SAFETY_MS);
     return () => {
       window.clearTimeout(safety);
       clearHide();
